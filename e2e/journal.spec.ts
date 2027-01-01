@@ -159,9 +159,9 @@ test('sleep charts match the table, for every range and filter', async ({ page }
       // Bar heights are in proportion to the hours slept.
       const hs = await page.locator('.mark-night').evaluateAll((e) => e.map((x) => +x.getAttribute('height')!));
       const perMin = hs[0]! / mins[mins.length - 1]!;
-      // The bars show clock times, so the night the clocks go back (25 October) is an hour shorter than the sleep.
+      // The bars show clock times, so the night the clocks go back (Sunday 25 October) is an hour shorter than the sleep.
       const off = hs.map((h, i) => Math.round(mins[mins.length - 1 - i]! - h / perMin)).filter((d) => Math.abs(d) > 1);
-      expect(off).toEqual(range === '90 days' && which !== 'weekdays' ? [60] : []);
+      expect(off).toEqual(range === '90 days' && which !== 'weekends' ? [60] : []);
     }
   }
   await page.getByLabel('Custom').check();

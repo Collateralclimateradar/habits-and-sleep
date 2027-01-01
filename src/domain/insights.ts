@@ -156,9 +156,9 @@ function sleepChanges(j: Journal, asOf: ISODate): Insight[] {
     if (Math.abs(a - b) >= 45)
       out.push({
         id: 'weekend', kind: 'pattern',
-        title: L(`You wake ${duration(a - b)} ${a > b ? 'later' : 'earlier'} at weekends`, `الاستيقاظ يومي السبت والأحد ${a > b ? 'متأخر' : 'أبكر'} بـ ${duration(a - b)}`),
-        detail: L(`Usually ${clock(a, j.settings.clock)}, and ${clock(b, j.settings.clock)} on weekdays. A smaller gap can make Monday mornings easier.`, `المعتاد ${clock(a, j.settings.clock)}، و${clock(b, j.settings.clock)} في بقية الأيام. تقليل الفارق قد يسهّل صباح أول يوم بعدهما.`),
-        evidence: L(`${we.length} weekend and ${wd.length} weekday mornings`, `${we.length} من صباحات السبت والأحد و${wd.length} من بقية الأيام`),
+        title: L(`You wake ${duration(a - b)} ${a > b ? 'later' : 'earlier'} at weekends`, `الاستيقاظ يومي الجمعة والسبت ${a > b ? 'متأخر' : 'أبكر'} بـ ${duration(a - b)}`),
+        detail: L(`Usually ${clock(a, j.settings.clock)}, and ${clock(b, j.settings.clock)} on weekdays. A smaller gap can make Sunday mornings easier.`, `المعتاد ${clock(a, j.settings.clock)}، و${clock(b, j.settings.clock)} في بقية الأيام. تقليل الفارق قد يسهّل صباح الأحد.`),
+        evidence: L(`${we.length} weekend and ${wd.length} weekday mornings`, `${we.length} من صباحات الجمعة والسبت و${wd.length} من بقية الأيام`),
       });
   }
   return out;

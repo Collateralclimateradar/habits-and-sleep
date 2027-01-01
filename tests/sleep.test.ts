@@ -1,3 +1,4 @@
+import { describeSchedule } from '../src/domain/habits';
 import { describe, expect, it } from 'vitest';
 import * as S from '../src/domain/sleep';
 import { clock, duration, parseHM } from '../src/domain/time';
@@ -41,7 +42,7 @@ describe('statistics', () => {
     expect(s).toMatchObject({ nights: 3, avgMinutes: 450, bedSpread: 20, quality: 4, rated: 2 });
   });
   it('filters weekend mornings', () => {
-    const m = nights([night('2026-06-05', -30, 420), night('2026-06-06', 30, 560), night('2026-06-08', -30, 420)]);
+    const m = nights([night('2026-06-04', -30, 420), night('2026-06-06', 30, 560), night('2026-06-08', -30, 420)]);
     expect(S.nightsBetween(m, '2026-06-01', '2026-06-30', 'weekends').map((r) => r.date)).toEqual(['2026-06-06']);
     expect(S.nightsBetween(m, '2026-06-01', '2026-06-30', 'weekdays')).toHaveLength(2);
   });
@@ -64,4 +65,11 @@ it('formats times', () => {
   expect(duration(465)).toBe('7h 45m');
   expect(duration(59.6)).toBe('1h');
   expect(parseHM('24:00')).toBeNull();
+});
+
+it('treats Friday and Saturday as the weekend', () => {
+  expect(describeSchedule({ kind: 'days', days: [5, 6] })).toBe('Weekends');
+  expect(describeSchedule({ kind: 'days', days: [0, 1, 2, 3, 4] })).toBe('Weekdays');
+  const m = new Map(['2026-06-04', '2026-06-05', '2026-06-06', '2026-06-07'].map((date) => [date, { date, bed: -60, wake: 420, minutes: 480, quality: null, note: '' }]));
+  expect(S.nightsBetween(m, '2026-06-01', '2026-06-30', 'weekends').map((r) => r.date)).toEqual(['2026-06-05', '2026-06-06']);
 });

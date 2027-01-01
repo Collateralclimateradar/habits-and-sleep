@@ -1,5 +1,5 @@
 import { L, T } from './lang';
-import { addDays, daysBetween, weekday } from './dates';
+import { addDays, daysBetween, weekday, WEEKEND } from './dates';
 import { duration } from './time';
 import type { ISODate, SleepRecord } from './types';
 
@@ -82,7 +82,7 @@ export type NightFilter = 'all' | 'weekdays' | 'weekends';
 /** "Weekend" nights are those that end on a weekend day. */
 export function nightsBetween(
   sleep: ReadonlyMap<ISODate, SleepRecord>, a: ISODate, b: ISODate,
-  filter: NightFilter = 'all', weekend: number[] = [0, 6],
+  filter: NightFilter = 'all', weekend = WEEKEND,
 ): SleepRecord[] {
   return [...sleep.values()]
     .filter((r) => r.date >= a && r.date <= b)

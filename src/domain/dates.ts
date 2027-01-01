@@ -31,6 +31,9 @@ export function range(a: ISODate, b: ISODate): ISODate[] {
   return out;
 }
 
+/** Friday and Saturday. */
+export const WEEKEND: readonly number[] = [5, 6];
+
 export const weekStartOf = (d: ISODate, first: number): ISODate => addDays(d, -((weekday(d) - first + 7) % 7));
 export const monthStart = (d: ISODate): ISODate => `${d.slice(0, 8)}01`;
 export function addMonths(d: ISODate, n: number): ISODate {

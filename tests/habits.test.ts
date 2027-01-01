@@ -56,7 +56,7 @@ describe('schedules', () => {
     expect(later.plans).toEqual([{ from: '2026-01-12', schedule: { kind: 'quota', times: 2 }, target: 1 }]);
   });
   it('describes schedules in words', () => {
-    expect(H.describeSchedule({ kind: 'days', days: [1, 2, 3, 4, 5] })).toBe('Weekdays');
+    expect(H.describeSchedule({ kind: 'days', days: [0, 1, 2, 3, 4] })).toBe('Weekdays');
     expect(H.describeSchedule({ kind: 'days', days: [0, 3] }, 1)).toBe('Wed, Sun');
     expect(H.describeSchedule({ kind: 'days', days: [2] })).toBe('Tuesdays');
     expect(H.describeSchedule({ kind: 'interval', every: 2 })).toBe('Every other day');

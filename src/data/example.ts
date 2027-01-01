@@ -1,5 +1,5 @@
 import { T } from '../domain/lang';
-import { addDays, range, weekday } from '../domain/dates';
+import { addDays, range, weekday, WEEKEND } from '../domain/dates';
 import { defaultSettings, fromStarter, STARTERS } from '../domain/defaults';
 import { seeded } from '../domain/evidence';
 import { elapsed } from '../domain/sleep';
@@ -20,7 +20,7 @@ export function exampleJournal(today: ISODate): Journal {
   const call = make(5, 'excall', addDays(today, -75));
   const german: Habit = {
     ...make(2, 'exgerman', addDays(today, -96)), name: T('German lesson'), color: 'ochre', icon: 'language', part: 'day', cue: '',
-    category: 'Mind', order: 6, plans: [{ from: addDays(today, -96), schedule: { kind: 'days', days: [1, 2, 3, 4, 5] }, target: 1 }],
+    category: 'Mind', order: 6, plans: [{ from: addDays(today, -96), schedule: { kind: 'days', days: [0, 1, 2, 3, 4] }, target: 1 }],
     pauses: [{ from: addDays(today, -20), to: null }],
   };
 
@@ -31,7 +31,7 @@ export function exampleJournal(today: ISODate): Journal {
   };
   let readLast = false;
   for (const [i, d] of range(start, today).entries()) {
-    const wd = weekday(d), weekend = wd === 0 || wd === 6, done = d < today;
+    const wd = weekday(d), weekend = WEEKEND.includes(wd), done = d < today;
     const settle = i / 118; // evenings grow steadier over the months
     const travel = i > 58 && i < 64;
     const bed = Math.round((-25 - (readLast ? 28 : 0) + (weekend ? 45 : 0) + bell(38 - 20 * settle)) / 5) * 5;

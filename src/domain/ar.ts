@@ -37,7 +37,7 @@ export const AR: Record<string, string> = {
   'Each morning, note when you went to bed and when you woke. After three nights you’ll see your usual times, and after two weeks how steady they are.':
     'كل صباح، يكفي تسجيل وقت النوم ووقت الاستيقاظ. بعد ثلاث ليالٍ تظهر الأوقات المعتادة، وبعد أسبوعين يظهر مدى انتظامها.',
   'Record last night': 'تسجيل الليلة الماضية', 'Date range': 'المدة', '7 days': '7 أيام', '30 days': '30 يومًا', '90 days': '90 يومًا', Custom: 'مخصّصة',
-  'Which nights': 'أي الليالي', 'Every night': 'كل الليالي', 'Weekday mornings': 'صباحات أيام الأسبوع', 'Weekend mornings': 'صباحات السبت والأحد',
+  'Which nights': 'أي الليالي', 'Every night': 'كل الليالي', 'Weekday mornings': 'صباحات أيام الأسبوع', 'Weekend mornings': 'صباحات الجمعة والسبت',
   From: 'من', To: 'إلى', 'No nights in this range': 'لا توجد ليالٍ في هذه المدة', 'Try a longer range, or add nights you remember.': 'يمكن اختيار مدة أطول أو إضافة ليالٍ سابقة.',
   'a night on average': 'متوسط الليلة', 'Bedtime and wake-up patterns appear after three nights.': 'تظهر أنماط النوم والاستيقاظ بعد ثلاث ليالٍ.',
   'No ratings yet': 'لا توجد تقييمات بعد', 'Add a rating when you record a night to see how it changes.': 'بإضافة تقييم عند تسجيل الليلة يظهر تغيّره مع الوقت.',
@@ -61,7 +61,7 @@ export const AR: Record<string, string> = {
   'What the record shows': 'ما يُظهره السجل', 'Share kept in each of the last 12 weeks.': 'نسبة الالتزام في كل أسبوع من آخر 12 أسبوعًا.', 'Share kept each week': 'نسبة الالتزام كل أسبوع', 'Nothing due': 'لا شيء مطلوب',
   'By day of the week': 'حسب يوم الأسبوع', 'Share kept on each day, over 12 weeks.': 'نسبة الالتزام في كل يوم خلال 12 أسبوعًا.', 'Share kept by weekday': 'نسبة الالتزام حسب اليوم',
   'Delete habit': 'حذف العادة', 'Tap a day to correct it.': 'بالضغط على أي يوم يمكن تصحيحه.', Amount: 'الكمية', Done: 'تم',
-  Weekdays: 'من الاثنين إلى الجمعة', Weekends: 'السبت والأحد', 'Every day': 'كل يوم', 'Every other day': 'يوم بعد يوم', 'Once a week': 'مرة في الأسبوع',
+  Weekdays: 'من الأحد إلى الخميس', Weekends: 'الجمعة والسبت', 'Every day': 'كل يوم', 'Every other day': 'يوم بعد يوم', 'Once a week': 'مرة في الأسبوع',
 
   // Habit form and actions
   'Give the habit a name.': 'يلزم اسم للعادة.', 'You already have a habit with this name.': 'توجد عادة بهذا الاسم.', 'Choose at least one day.': 'يلزم اختيار يوم واحد على الأقل.',

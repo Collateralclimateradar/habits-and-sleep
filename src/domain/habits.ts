@@ -236,8 +236,8 @@ export function describeSchedule(s: Schedule, weekStart = 1): string {
     case 'days': {
       const d = [...s.days].sort((x, y) => ((x - weekStart + 7) % 7) - ((y - weekStart + 7) % 7));
       const key = [...s.days].sort().join('');
-      if (key === '12345') return T('Weekdays');
-      if (key === '06') return T('Weekends');
+      if (key === '01234') return T('Weekdays');
+      if (key === '56') return T('Weekends');
       if (d.length === 1) return L(`${dayName(d[0]!)}s`, `كل ${dayName(d[0]!)}`);
       return d.map((x) => dayName(x, isRTL() ? 'long' : 'short')).join(L(', ', '، '));
     }
