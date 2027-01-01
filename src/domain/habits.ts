@@ -132,6 +132,8 @@ export interface Runs {
   unit: 'day' | 'week';
   /** The most recent miss was forgiven and the run is still alive. */
   covered: boolean;
+  /** The first day, or the first day of the first week, of the current run. */
+  since: ISODate | null;
 }
 
 /**
@@ -140,30 +142,52 @@ export interface Runs {
  * Weekly-quota habits count weeks whose goal was met.
  */
 export function runs(h: Habit, e: Entries, today: ISODate, weekStart: number, forgiving: boolean): Runs {
-  let run = 0, best = 0, covered = false;
+  let run = 0, best = 0, covered = false, since: ISODate | null = null;
   if (currentPlan(h).schedule.kind === 'quota') {
     const first = h.plans.findLast((p) => p.schedule.kind !== 'quota');
     const from = first ? h.plans[h.plans.indexOf(first) + 1]!.from : startOf(h);
     for (let w = weekStartOf(from, weekStart); w <= today; w = addDays(w, 7)) {
       const q = quotaWeek(h, w, e, today);
       if (!q || q.goal === 0) continue;
-      if (q.done >= q.goal) best = Math.max(best, ++run);
-      else if (q.over) run = 0;
+      if (q.done >= q.goal) { if (!run) since = w; best = Math.max(best, ++run); }
+      else if (q.over) { run = 0; since = null; }
     }
-    return { current: run, best, unit: 'week', covered: false };
+    return { current: run, best, unit: 'week', covered: false, since };
   }
   let lastForgiven = -Infinity;
   if (startOf(h) <= today) {
     for (const d of range(startOf(h), today)) {
       if (!isDue(h, d) || isSkipped(h, d, e)) continue;
-      if (isDone(h, d, e)) { best = Math.max(best, ++run); covered = false; continue; }
+      if (isDone(h, d, e)) { if (!run) since = d; best = Math.max(best, ++run); covered = false; continue; }
       if (d === today) continue;
       const n = dayNumber(d);
       if (forgiving && run > 0 && n - lastForgiven >= 7) { lastForgiven = n; covered = true; }
-      else { run = 0; covered = false; }
+      else { run = 0; covered = false; since = null; }
     }
   }
-  return { current: run, best, unit: 'day', covered };
+  return { current: run, best, unit: 'day', covered, since };
+}
+
+/**
+ * The days a habit carried on, for drawing a line through them. Days off and skipped days are
+ * crossed by the line; a miss, or a quiet day in a weekly goal, leaves a gap.
+ */
+export function joined(h: Habit, a: ISODate, b: ISODate, e: Entries, today: ISODate): Map<ISODate, { before: boolean; after: boolean }> {
+  const out = new Map<ISODate, { before: boolean; after: boolean }>();
+  // Look past both ends, so a run that crosses into the next month is drawn to the edge.
+  const days = range(max(startOf(h), addDays(a, -62)), min(today, addDays(b, 62)));
+  let from = -1;
+  days.forEach((d, i) => {
+    const s = statusOn(h, d, e, today);
+    if (s === 'done') {
+      if (from >= 0) for (let k = from; k <= i; k++) {
+        const had = out.get(days[k]!);
+        out.set(days[k]!, { before: k > from || !!had?.before, after: k < i });
+      }
+      from = i;
+    } else if (s !== 'off' && s !== 'skipped') from = -1;
+  });
+  return out;
 }
 
 /** Total days the goal was reached, on or before today. */

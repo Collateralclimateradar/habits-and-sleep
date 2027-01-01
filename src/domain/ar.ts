@@ -63,6 +63,8 @@ export const AR: Record<string, string> = {
   'Delete habit': 'حذف العادة', 'Tap a day to correct it.': 'بالضغط على أي يوم يمكن تصحيحه.', Amount: 'الكمية', Done: 'تم',
   Weekdays: 'من الأحد إلى الخميس', Weekends: 'الجمعة والسبت', 'Every day': 'كل يوم', 'Every other day': 'يوم بعد يوم', 'Once a week': 'مرة في الأسبوع',
 
+  Table: 'جدول', List: 'قائمة', View: 'طريقة العرض', 'No run yet': 'لم تبدأ بعد', 'A line joins the days a habit carried on. Tap a day to change it.': 'الخط يصل الأيام التي استمرت فيها العادة. بالضغط على أي يوم يمكن تغييره.',
+
   // Habit form and actions
   'Give the habit a name.': 'يلزم اسم للعادة.', 'You already have a habit with this name.': 'توجد عادة بهذا الاسم.', 'Choose at least one day.': 'يلزم اختيار يوم واحد على الأقل.',
   'Enter a whole number, 1 or more.': 'يلزم رقم صحيح، 1 أو أكثر.', 'Choose a start day.': 'يلزم تحديد يوم البداية.', 'Choose a day within the last ten years or the next one.': 'يلزم يوم خلال السنوات العشر الماضية أو السنة القادمة.', 'Enter a time.': 'يلزم إدخال وقت.',

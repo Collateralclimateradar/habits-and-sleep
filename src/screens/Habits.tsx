@@ -6,14 +6,18 @@ import { addDays, range } from '../domain/dates';
 import { currentPlan, describeGoal, describeSchedule, isActive, isPaused, rateOf, runs, startOf, statusOn, tally } from '../domain/habits';
 import { plural } from '../domain/time';
 import type { Habit } from '../domain/types';
-import { toast } from '../ui/controls';
+import { Segmented, toast } from '../ui/controls';
 import { Patch } from '../ui/Patch';
 import { HabitForm } from './HabitForm';
+import { HabitTable } from './HabitTable';
+
+let lastView: 'table' | 'list' = 'table';
 
 export function Habits() {
   const { habits, today, entries, settings } = useJournal();
   const [adding, setAdding] = useState(false);
   const [cat, setCat] = useState('');
+  const [view, setView] = useState(lastView);
   const cats = [...new Set(habits.filter((h) => !h.archivedOn).map((h) => h.category))].sort();
   const pick = cats.includes(cat) ? cat : '';
   const mine = habits.filter((h) => !pick || h.category === pick);
@@ -26,15 +30,20 @@ export function Habits() {
       {!habits.length ? (
         <div class="empty"><h2>{T('No habits yet')}</h2><p>{T('One or two is plenty to begin with. Each day you keep one adds a patch to your quilt.')}</p></div>
       ) : <>
+        <div class="habit-tools">
+        <Segmented label={T('View')} value={view} onChange={(v) => { lastView = v; setView(v); }} options={[{ value: 'table', label: T('Table') }, { value: 'list', label: T('List') }]} />
         {cats.length > 1 && (
           <div class="chips" role="group" aria-label={T('Category')}>
             {['', ...cats].map((c) => <button type="button" key={c} class="chip" aria-pressed={pick === c} onClick={() => setCat(c)}>{T(c || T('All'))}</button>)}
           </div>
         )}
+        </div>
+        {view === 'table' ? live.length + paused.length > 0 && <HabitTable habits={[...live, ...paused]} /> : <>
         <Quilt habits={mine} entries={entries} today={today} weekStart={settings.weekStart} />
         {live.length > 0 && <ul class="habit-list">{live.map((h) => <Line key={h.id} habit={h} />)}</ul>}
-        {!live.length && !paused.length && <p class="sub">{T('Every habit is archived.')}</p>}
         {paused.length > 0 && <><h2 class="list-head">{T('Paused')}</h2><ul class="habit-list">{paused.map((h) => <Line key={h.id} habit={h} />)}</ul></>}
+        </>}
+        {!live.length && !paused.length && <p class="sub">{T('Every habit is archived.')}</p>}
         {archived.length > 0 && (
           <details class="rest"><summary>{L('Archived', 'مؤرشفة')} ({archived.length})</summary>
             <ul class="habit-list">{archived.map((h) => (

@@ -118,7 +118,7 @@ describe('runs', () => {
     expect(r('.x..x', '2026-01-05', false, habit({ schedule: { kind: 'days', days: [1, 5] } })).current).toBe(2);
   });
   it('forgives one miss in seven days, without counting it', () => {
-    expect(r('xxx.xx', '2026-01-06', true)).toEqual({ current: 5, best: 5, unit: 'day', covered: false });
+    expect(r('xxx.xx', '2026-01-06', true)).toMatchObject({ current: 5, best: 5, unit: 'day', covered: false });
     expect(r('xxx.', '2026-01-05', true)).toMatchObject({ current: 3, covered: true });
     expect(r('xxx..x', '2026-01-06', true).current).toBe(1);
     expect(r('xx.x.x', '2026-01-06', true).current).toBe(1); // second miss, two days later
@@ -139,4 +139,24 @@ it('sums a day across habits, letting quotas only add', () => {
   const e = new Map([...marks('2026-01-01', 'x'), ...marks('2026-01-01', '.', 'h2')]);
   expect(H.dayTally([a, b, q], '2026-01-01', e)).toEqual({ kept: 1, expected: 2 });
   expect(H.dayTally([a, b, q], '2026-01-01', new Map([...e, ...marks('2026-01-01', 'x', 'h3')]))).toEqual({ kept: 2, expected: 3 });
+});
+
+describe('the days a habit carried on', () => {
+  const day = (n: number) => `2026-06-${String(n).padStart(2, '0')}`;
+  const h = habit({ plans: [{ from: day(1), schedule: { kind: 'days', days: [0, 1, 2, 3, 4] }, target: 1 }] });
+  // 1 June 2026 is a Monday. Friday 5 and Saturday 6 are days off; Tuesday 9 is missed.
+  const e = new Map([1, 2, 3, 4, 7, 8, 10, 11].map((n) => [`${h.id}|${day(n)}`, { habitId: h.id, date: day(n), value: 1, skipped: false }]));
+  it('joins them across days off and stops at a miss', () => {
+    const j = H.joined(h, day(1), day(30), e, day(11));
+    expect(j.get(day(1))).toEqual({ before: false, after: true });
+    expect(j.get(day(5))).toEqual({ before: true, after: true });
+    expect(j.get(day(8))).toEqual({ before: true, after: false });
+    expect(j.has(day(9))).toBe(false);
+    expect(j.get(day(10))).toEqual({ before: false, after: true });
+  });
+  it('knows the day the current run began', () => {
+    expect(H.runs(h, e, day(11), 1, false)).toMatchObject({ current: 2, since: day(10) });
+    expect(H.runs(h, e, day(11), 1, true)).toMatchObject({ current: 8, since: day(1) });
+    expect(H.runs(h, new Map(), day(11), 1, true).since).toBeNull();
+  });
 });

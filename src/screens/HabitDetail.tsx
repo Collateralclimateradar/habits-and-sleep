@@ -11,9 +11,10 @@ import { buildInsights } from '../domain/insights';
 import { weeklyRates } from '../domain/review';
 import { plural } from '../domain/time';
 import type { Habit, ISODate } from '../domain/types';
-import { Confirm, Sheet, Stepper, toast } from '../ui/controls';
+import { Confirm, toast } from '../ui/controls';
 import { Patch } from '../ui/Patch';
 import { HabitForm } from './HabitForm';
+import { AmountSheet, dayWord } from './HabitTable';
 import { goalAndSchedule, restore } from './Habits';
 
 export function HabitDetail({ id }: { id: string }) {
@@ -119,20 +120,14 @@ function MonthGrid({ habit: h }: { habit: Habit }) {
         {days.map((d) => {
           if (d.slice(0, 7) !== m.slice(0, 7)) return <span key={d} />;
           const s = statusOn(h, d, entries, today), v = valueOn(h, d, entries), t = planOn(h, d)?.target ?? 1;
-          const word = T({ done: 'kept', skipped: 'skipped', partial: L(`${v} of ${t}`, `${v} من ${t}`), open: 'not yet', missed: 'not kept', optional: 'not kept', off: 'not planned' }[s]);
           return (
-            <button type="button" key={d} disabled={!canEdit(d)} aria-label={`${longDate(d)}${L(', ', '، ')}${word}`} onClick={() => tap(d)}>
+            <button type="button" key={d} disabled={!canEdit(d)} aria-label={`${longDate(d)}${L(', ', '، ')}${dayWord(h, d, entries, today)}`} onClick={() => tap(d)}>
               <Patch color={h.color} status={d > today ? 'off' : s} fill={v / t} /><i>{+d.slice(8)}</i>
             </button>
           );
         })}
       </div>
-      {amount && (
-        <Sheet title={longDate(amount)} onClose={() => setAmount(null)}>
-          <Stepper label={h.unit || T('Amount')} value={valueOn(h, amount, entries)} max={1e6} step={h.step} format={(n) => L(`${n} of ${planOn(h, amount)!.target} ${h.unit}`, `${n} من ${planOn(h, amount)!.target} ${h.unit}`)} onChange={(n) => store.setEntry(h.id, amount, n)} />
-          <div class="actions"><button type="button" class="btn btn-primary" onClick={() => setAmount(null)}>{T('Done')}</button></div>
-        </Sheet>
-      )}
+      {amount && <AmountSheet habit={h} date={amount} onClose={() => setAmount(null)} />}
     </section>
   );
 }

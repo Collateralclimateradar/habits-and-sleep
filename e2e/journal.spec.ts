@@ -54,7 +54,7 @@ test('adds, checks, edits, pauses, archives, restores and deletes a habit', asyn
   await page.getByLabel('Set days').check();
   for (const d of ['Monday', 'Wednesday', 'Friday']) await page.getByLabel(d, { exact: true }).uncheck();
   await expect(page.getByText('Choose at least one day.')).toBeVisible();
-  await page.getByLabel('Tuesday').check(); await page.getByLabel('Thursday').check();
+  await page.getByLabel('Tuesday', { exact: true }).check(); await page.getByLabel('Thursday', { exact: true }).check();
   await page.getByText('Look, category and reminder').click();
   await page.getByLabel('Rose').check(); await page.getByLabel('Music').check();
   await page.getByLabel('Starts').fill('2026-12-01');
@@ -370,4 +370,22 @@ test.describe('in Arabic', () => {
       }
     }
   });
+});
+
+test('the habit table shows each day, what carried on, and can be changed', async ({ page }) => {
+  await setUp(page);
+  await go(page, 'Habits');
+  const today = page.getByRole('button', { name: 'Read a few pages, Wednesday 30 December, not yet' });
+  await expect(today).toBeInViewport();
+  await today.click();
+  await expect(page.getByRole('button', { name: 'Read a few pages, Wednesday 30 December, kept' })).toBeVisible();
+  await expect(page.getByRole('row', { name: /^Read a few pages/ })).toContainText('1 day in a row');
+  await expect(page.getByRole('row', { name: /^Read a few pages/ })).toContainText('since 30 Dec');
+  await page.getByRole('button', { name: 'Drink water, Wednesday 30 December, not yet' }).click();
+  await page.getByRole('button', { name: /^More/ }).click();
+  await page.getByRole('button', { name: 'Done' }).click();
+  await expect(page.getByRole('button', { name: 'Drink water, Wednesday 30 December, 1 of 6' })).toBeVisible();
+  await page.getByLabel('List').check();
+  await expect(page.getByRole('link', { name: /^Drink water/ })).toBeVisible();
+  await expect(page.locator('.days-table')).toHaveCount(0);
 });
