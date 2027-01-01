@@ -1,3 +1,4 @@
+import { iso, L, quoted, T } from '../domain/lang';
 import { useState } from 'preact/hooks';
 import { Quilt } from '../charts/Quilt';
 import { store, useJournal } from '../data/context';
@@ -21,24 +22,24 @@ export function Habits() {
   const archived = habits.filter((h) => h.archivedOn);
   return (
     <div class="page">
-      <header class="page-head"><h1>Habits</h1><button type="button" class="btn btn-primary" onClick={() => setAdding(true)}>New habit</button></header>
+      <header class="page-head"><h1>{T('Habits')}</h1><button type="button" class="btn btn-primary" onClick={() => setAdding(true)}>{T('New habit')}</button></header>
       {!habits.length ? (
-        <div class="empty"><h2>No habits yet</h2><p>One or two is plenty to begin with. Each day you keep one adds a patch to your quilt.</p></div>
+        <div class="empty"><h2>{T('No habits yet')}</h2><p>{T('One or two is plenty to begin with. Each day you keep one adds a patch to your quilt.')}</p></div>
       ) : <>
         {cats.length > 1 && (
-          <div class="chips" role="group" aria-label="Category">
-            {['', ...cats].map((c) => <button type="button" key={c} class="chip" aria-pressed={pick === c} onClick={() => setCat(c)}>{c || 'All'}</button>)}
+          <div class="chips" role="group" aria-label={T('Category')}>
+            {['', ...cats].map((c) => <button type="button" key={c} class="chip" aria-pressed={pick === c} onClick={() => setCat(c)}>{T(c || T('All'))}</button>)}
           </div>
         )}
         <Quilt habits={mine} entries={entries} today={today} weekStart={settings.weekStart} />
         {live.length > 0 && <ul class="habit-list">{live.map((h) => <Line key={h.id} habit={h} />)}</ul>}
-        {!live.length && !paused.length && <p class="sub">Every habit is archived.</p>}
-        {paused.length > 0 && <><h2 class="list-head">Paused</h2><ul class="habit-list">{paused.map((h) => <Line key={h.id} habit={h} />)}</ul></>}
+        {!live.length && !paused.length && <p class="sub">{T('Every habit is archived.')}</p>}
+        {paused.length > 0 && <><h2 class="list-head">{T('Paused')}</h2><ul class="habit-list">{paused.map((h) => <Line key={h.id} habit={h} />)}</ul></>}
         {archived.length > 0 && (
-          <details class="rest"><summary>Archived ({archived.length})</summary>
+          <details class="rest"><summary>{L('Archived', 'مؤرشفة')} ({archived.length})</summary>
             <ul class="habit-list">{archived.map((h) => (
               <li key={h.id}><a href={`#habit-${h.id}`}><Patch color={h.color} icon={h.icon} status="off" /><span class="row-text"><span class="row-name">{h.name}</span></span></a>
-                <button type="button" class="btn" onClick={() => toast(`${h.name} is back`, store.putHabits(restore(h, today)))}>Restore</button></li>
+                <button type="button" class="btn" onClick={() => toast(L(`${iso(h.name)} is back`, `عادت ${quoted(h.name)}`), store.putHabits(restore(h, today)))}>{T('Restore')}</button></li>
             ))}</ul>
           </details>
         )}
@@ -51,7 +52,7 @@ export function Habits() {
 /** "6 glasses, every day" */
 export function goalAndSchedule(h: Habit, weekStart: number): string {
   const goal = describeGoal(h), s = describeSchedule(currentPlan(h).schedule, weekStart);
-  return goal ? `${goal}, ${/^(Every|Once|Week)/.test(s) ? s.toLowerCase() : s}` : s;
+  return goal ? `${goal}${L(', ', '، ')}${/^(Every|Once|Week)/.test(s) ? s.toLowerCase() : s}` : s;
 }
 
 /** Bring a habit back without counting the time it was away. */
@@ -72,13 +73,13 @@ function Line({ habit: h }: { habit: Habit }) {
       <a href={`#habit-${h.id}`}>
         <Patch color={h.color} icon={h.icon} status={off ? 'off' : 'open'} />
         <span class="row-text"><span class="row-name">{h.name}</span>
-          <span class="row-meta">{startOf(h) > today ? 'Starts soon' : goalAndSchedule(h, settings.weekStart)}</span></span>
+          <span class="row-meta">{startOf(h) > today ? T('Starts soon') : goalAndSchedule(h, settings.weekStart)}</span></span>
         <span class="strip" aria-hidden="true">{range(addDays(today, -20), today).map((d) => <Patch key={d} color={h.color} status={statusOn(h, d, entries, today)} size="s" />)}</span>
         <span class="line-figs">
-          <span>{r === null ? '–' : `${Math.round(r * 100)}%`}<small>30 days</small></span>
-          <span>{run.current}<small>{run.unit} run</small></span>
+          <span>{r === null ? '–' : `${Math.round(r * 100)}%`}<small>{T('30 days')}</small></span>
+          <span>{run.current}<small>{L(`${run.unit} run`, run.unit === 'day' ? 'أيام متتالية' : 'أسابيع متتالية')}</small></span>
         </span>
-        <span class="sr">{r === null ? 'No record in the last 30 days' : `Kept ${t.kept} of ${t.expected} in the last 30 days`}, current run {plural(run.current, run.unit)}</span>
+        <span class="sr">{r === null ? T('No record in the last 30 days') : L(`Kept ${t.kept} of ${t.expected} in the last 30 days`, `تم ${t.kept} من ${t.expected} في آخر 30 يومًا`)}{L(', current run ', '، السلسلة الحالية ')}{plural(run.current, run.unit)}</span>
       </a>
     </li>
   );

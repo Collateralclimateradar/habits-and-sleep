@@ -1,3 +1,4 @@
+import { L, quoted, T } from './lang';
 import { addDays, dayName, max, range } from './dates';
 import { fisher, permutation, survivors } from './evidence';
 import {
@@ -54,9 +55,9 @@ function connections(j: Journal, asOf: ISODate): Finding[] {
         tests.push({
           id: `after-sleep-${h.id}`, kind: 'connection', habitId: h.id,
           p: fisher(a, long.length, b, short.length), worth: Math.abs(ra - rb) >= 0.2,
-          title: `“${h.name}” is kept more often after ${ra > rb ? 'longer' : 'shorter'} nights`,
-          detail: `Kept on ${a} of ${long.length} days after ${duration(cut)} or more, and ${b} of ${short.length} after less.`,
-          evidence: `${slept.length} days with both recorded`,
+          title: L(`${quoted(h.name)} is kept more often after ${ra > rb ? 'longer' : 'shorter'} nights`, `الالتزام بعادة ${quoted(h.name)} أكثر بعد الليالي ${ra > rb ? 'الأطول' : 'الأقصر'}`),
+          detail: L(`Kept on ${a} of ${long.length} days after ${duration(cut)} or more, and ${b} of ${short.length} after less.`, `تمت في ${a} من ${plural(long.length, 'day')} بعد نوم ${duration(cut)} أو أكثر، وفي ${b} من ${short.length} بعد نوم أقل.`),
+          evidence: L(`${slept.length} days with both recorded`, `${plural(slept.length, 'day')} بتسجيل الاثنين معًا`),
         });
       }
     }
@@ -73,9 +74,9 @@ function connections(j: Journal, asOf: ISODate): Finding[] {
       tests.push({
         id: `before-sleep-${h.id}`, kind: 'connection', habitId: h.id,
         p: permutation(a, b), worth: Math.abs(gap) >= 20,
-        title: `Nights are ${gap > 0 ? 'longer' : 'shorter'} after “${h.name}”`,
-        detail: `${duration(mean(a))} on average after days it was kept, and ${duration(mean(b))} after days it wasn’t.`,
-        evidence: `${plural(yes.length + no.length, 'night')}, ${yes.length} of them after keeping it`,
+        title: L(`Nights are ${gap > 0 ? 'longer' : 'shorter'} after ${quoted(h.name)}`, `الليالي ${gap > 0 ? 'أطول' : 'أقصر'} بعد ${quoted(h.name)}`),
+        detail: L(`${duration(mean(a))} on average after days it was kept, and ${duration(mean(b))} after days it wasn’t.`, `المتوسط ${duration(mean(a))} بعد أيام الالتزام، و${duration(mean(b))} بعد غيرها.`),
+        evidence: L(`${plural(yes.length + no.length, 'night')}, ${yes.length} of them after keeping it`, `${plural(yes.length + no.length, 'night')}، منها ${yes.length} بعد الالتزام بها`),
       });
       const qa = yes.flatMap((r) => r.quality ?? []), qb = no.flatMap((r) => r.quality ?? []);
       if (qa.length >= MIN_SIDE && qb.length >= MIN_SIDE) {
@@ -83,8 +84,8 @@ function connections(j: Journal, asOf: ISODate): Finding[] {
         tests.push({
           id: `quality-${h.id}`, kind: 'connection', habitId: h.id,
           p: permutation(qa, qb), worth: Math.abs(dq) >= 0.5,
-          title: `You rate nights ${dq > 0 ? 'higher' : 'lower'} after “${h.name}”`,
-          detail: `${mean(qa).toFixed(1)} out of 5 on average after days it was kept, and ${mean(qb).toFixed(1)} after days it wasn’t.`,
+          title: L(`You rate nights ${dq > 0 ? 'higher' : 'lower'} after ${quoted(h.name)}`, `تقييمك لليالي ${dq > 0 ? 'أعلى' : 'أدنى'} بعد ${quoted(h.name)}`),
+          detail: L(`${mean(qa).toFixed(1)} out of 5 on average after days it was kept, and ${mean(qb).toFixed(1)} after days it wasn’t.`, `المتوسط ${mean(qa).toFixed(1)} من 5 بعد أيام الالتزام، و${mean(qb).toFixed(1)} بعد غيرها.`),
           evidence: `${plural(qa.length + qb.length, 'rated night')}`,
         });
       }
@@ -114,9 +115,9 @@ function weekdayPatterns(j: Journal, asOf: ISODate): Insight[] {
       cells.push({
         id: `weekday-${h.id}`, kind: 'pattern', habitId: h.id, gap,
         p: fisher(x.kept, x.expected, rest.kept, rest.expected),
-        title: gap < 0 ? `${dayName(wd)}s are harder for “${h.name}”` : `${dayName(wd)}s suit “${h.name}”`,
-        detail: `Kept on ${x.kept} of ${plural(x.expected, dayName(wd))}, and ${Math.round((100 * rest.kept) / rest.expected)}% of the time on other days.`,
-        evidence: 'The last 12 weeks',
+        title: gap < 0 ? L(`${dayName(wd)}s are harder for ${quoted(h.name)}`, `يوم ${dayName(wd)} أصعب على ${quoted(h.name)}`) : L(`${dayName(wd)}s suit ${quoted(h.name)}`, `يوم ${dayName(wd)} يناسب ${quoted(h.name)}`),
+        detail: L(`Kept on ${x.kept} of ${plural(x.expected, dayName(wd))}, and ${Math.round((100 * rest.kept) / rest.expected)}% of the time on other days.`, `تمت ${x.kept} من ${x.expected} في هذا اليوم، و${Math.round((100 * rest.kept) / rest.expected)}% في بقية الأيام.`),
+        evidence: T('The last 12 weeks'),
       });
     });
   }
@@ -132,20 +133,20 @@ function sleepChanges(j: Journal, asOf: ISODate): Insight[] {
   const now = sleepStats(nightsBetween(j.sleep, addDays(asOf, -6), asOf));
   const was = sleepStats(nightsBetween(j.sleep, addDays(asOf, -13), addDays(asOf, -7)));
   if (now && was && now.nights >= 5 && was.nights >= 5) {
-    const evidence = `${now.nights} nights, compared with ${was.nights} the week before`;
+    const evidence = L(`${now.nights} nights, compared with ${was.nights} the week before`, `${plural(now.nights, 'night')}، مقارنة بـ ${was.nights} في الأسبوع السابق`);
     const a = (now.bedSpread + now.wakeSpread) / 2, b = (was.bedSpread + was.wakeSpread) / 2;
     if (Math.abs(a - b) >= 10 && Math.abs(a - b) / Math.max(a, b) >= 0.25)
       out.push({
         id: 'regularity', kind: 'change', evidence,
-        title: a < b ? 'Your sleep times are steadier this week' : 'Your sleep times moved around more this week',
-        detail: `Bedtimes and wake-ups were ${Math.round(a)} minutes from your usual on average. The week before it was ${Math.round(b)}.`,
+        title: a < b ? T('Your sleep times are steadier this week') : T('Your sleep times moved around more this week'),
+        detail: L(`Bedtimes and wake-ups were ${Math.round(a)} minutes from your usual on average. The week before it was ${Math.round(b)}.`, `متوسط البعد عن الأوقات المعتادة ${plural(Math.round(a), 'minute')}، وكان ${Math.round(b)} في الأسبوع السابق.`),
       });
     const d = now.avgMinutes - was.avgMinutes;
     if (Math.abs(d) >= 20)
       out.push({
         id: 'duration', kind: 'change', evidence,
-        title: `You slept ${duration(d)} ${d > 0 ? 'longer' : 'less'} a night than the week before`,
-        detail: `${duration(now.avgMinutes)} on average, from ${duration(was.avgMinutes)}.`,
+        title: L(`You slept ${duration(d)} ${d > 0 ? 'longer' : 'less'} a night than the week before`, `نومك ${d > 0 ? 'أطول' : 'أقصر'} بـ ${duration(d)} في الليلة عن الأسبوع السابق`),
+        detail: L(`${duration(now.avgMinutes)} on average, from ${duration(was.avgMinutes)}.`, `المتوسط ${duration(now.avgMinutes)}، وكان ${duration(was.avgMinutes)}.`),
       });
   }
   const from = addDays(asOf, -55);
@@ -155,9 +156,9 @@ function sleepChanges(j: Journal, asOf: ISODate): Insight[] {
     if (Math.abs(a - b) >= 45)
       out.push({
         id: 'weekend', kind: 'pattern',
-        title: `You wake ${duration(a - b)} ${a > b ? 'later' : 'earlier'} at weekends`,
-        detail: `Usually ${clock(a, j.settings.clock)}, and ${clock(b, j.settings.clock)} on weekdays. A smaller gap can make Monday mornings easier.`,
-        evidence: `${we.length} weekend and ${wd.length} weekday mornings`,
+        title: L(`You wake ${duration(a - b)} ${a > b ? 'later' : 'earlier'} at weekends`, `الاستيقاظ يومي السبت والأحد ${a > b ? 'متأخر' : 'أبكر'} بـ ${duration(a - b)}`),
+        detail: L(`Usually ${clock(a, j.settings.clock)}, and ${clock(b, j.settings.clock)} on weekdays. A smaller gap can make Monday mornings easier.`, `المعتاد ${clock(a, j.settings.clock)}، و${clock(b, j.settings.clock)} في بقية الأيام. تقليل الفارق قد يسهّل صباح أول يوم بعدهما.`),
+        evidence: L(`${we.length} weekend and ${wd.length} weekday mornings`, `${we.length} من صباحات السبت والأحد و${wd.length} من بقية الأيام`),
       });
   }
   return out;
@@ -176,9 +177,9 @@ function habitChanges(j: Journal, asOf: ISODate): Insight[] {
       return [{
         size: Math.abs(d),
         id: `change-${h.id}`, kind: 'change' as const, habitId: h.id,
-        title: `“${h.name}” is ${d > 0 ? 'up' : 'down'} on the week before`,
-        detail: `Kept ${now.kept} of ${now.expected} times in the last 7 days, from ${was.kept} of ${was.expected}.`,
-        evidence: 'The last 14 days',
+        title: L(`${quoted(h.name)} is ${d > 0 ? 'up' : 'down'} on the week before`, `${quoted(h.name)}: ${d > 0 ? 'تحسّن' : 'تراجع'} عن الأسبوع السابق`),
+        detail: L(`Kept ${now.kept} of ${now.expected} times in the last 7 days, from ${was.kept} of ${was.expected}.`, `تمت ${now.kept} من ${now.expected} في آخر 7 أيام، وكانت ${was.kept} من ${was.expected}.`),
+        evidence: T('The last 14 days'),
       }];
     })
     .sort((a, b) => b.size - a.size)
@@ -193,9 +194,9 @@ function milestones(j: Journal, asOf: ISODate): Insight[] {
     if (!now || now === mark(timesDone(h, j.entries, addDays(asOf, -7)))) return [];
     return [{
       id: `milestone-${h.id}`, kind: 'milestone' as const, habitId: h.id,
-      title: `“${h.name}”, ${now} times`,
-      detail: `You passed ${now} this week. That total never resets.`,
-      evidence: `Since ${startOf(h)}`,
+      title: L(`${quoted(h.name)}, ${now} times`, `${quoted(h.name)}: ${plural(now, 'time')}`),
+      detail: L(`You passed ${now} this week. That total never resets.`, `تجاوز العدد ${now} هذا الأسبوع. هذا الإجمالي لا يعود إلى الصفر.`),
+      evidence: L(`Since ${startOf(h)}`, `منذ ${startOf(h)}`),
     }];
   });
 }

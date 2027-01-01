@@ -1,3 +1,4 @@
+import { T } from '../domain/lang';
 import { addDays, range, weekday } from '../domain/dates';
 import { defaultSettings, fromStarter, STARTERS } from '../domain/defaults';
 import { seeded } from '../domain/evidence';
@@ -18,7 +19,7 @@ export function exampleJournal(today: ISODate): Journal {
   const phone = make(4, 'exphone', addDays(today, -40));
   const call = make(5, 'excall', addDays(today, -75));
   const german: Habit = {
-    ...make(2, 'exgerman', addDays(today, -96)), name: 'German lesson', color: 'ochre', icon: 'language', part: 'day', cue: '',
+    ...make(2, 'exgerman', addDays(today, -96)), name: T('German lesson'), color: 'ochre', icon: 'language', part: 'day', cue: '',
     category: 'Mind', order: 6, plans: [{ from: addDays(today, -96), schedule: { kind: 'days', days: [1, 2, 3, 4, 5] }, target: 1 }],
     pauses: [{ from: addDays(today, -20), to: null }],
   };
@@ -38,7 +39,7 @@ export function exampleJournal(today: ISODate): Journal {
     const minutes = elapsed(d, bed, wake);
     if (rnd() > 0.05 || !done) {
       const q = Math.max(1, Math.min(5, Math.round(3.2 + (minutes - 435) / 60 + (readLast ? 0.4 : 0) + bell(0.7))));
-      const note = travel && i === 60 ? 'Hotel bed, noisy street.' : i === 100 ? 'Slept with the window open.' : '';
+      const note = travel && i === 60 ? T('Hotel bed, noisy street.') : i === 100 ? T('Slept with the window open.') : '';
       if (d !== today) sleep.set(d, { date: d, bed, wake, minutes, quality: q, note });
     }
     if (travel) { mark(stretch, d, 0, true); mark(read, d, 0, true); readLast = false; continue; }

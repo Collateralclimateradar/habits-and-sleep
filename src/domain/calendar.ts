@@ -1,3 +1,4 @@
+import { L, T } from './lang';
 import { addDays, dayNumber, max } from './dates';
 import { currentPlan, isActive } from './habits';
 import { clock, parseHM, wrap } from './time';
@@ -37,7 +38,7 @@ function firstDay(s: Schedule, planFrom: ISODate, today: ISODate): ISODate {
 
 export function buildCalendar(j: Journal, today: ISODate, opts: { bedtime: boolean; stamp?: Date }): { text: string; events: number } {
   const stamp = (opts.stamp ?? new Date()).toISOString().replace(/[-:]|\.\d+/g, '');
-  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Habits and sleep//Reminders//EN', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:Habits and sleep'];
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Habits and sleep//Reminders//EN', 'CALSCALE:GREGORIAN', `X-WR-CALNAME:${T('Habits and sleep')}`];
   let events = 0;
   const add = (uid: string, title: string, note: string, date: ISODate, at: number, rule: string) => {
     events++;
@@ -53,11 +54,11 @@ export function buildCalendar(j: Journal, today: ISODate, opts: { bedtime: boole
     const at = h.reminder ? parseHM(h.reminder) : null;
     if (at === null || h.archivedOn || !isActive(h, max(today, h.plans[0]!.from))) continue;
     const p = currentPlan(h);
-    add(`habit-${h.id}`, h.name, h.cue ? `After ${h.cue}` : '', firstDay(p.schedule, p.from, today), at, rrule(p.schedule));
+    add(`habit-${h.id}`, h.name, h.cue ? L(`After ${h.cue}`, `بعد ${h.cue}`) : '', firstDay(p.schedule, p.from, today), at, rrule(p.schedule));
   }
   if (opts.bedtime) {
     const at = wrap(j.settings.usualWake - j.settings.sleepGoal - 30);
-    add('bedtime', 'Wind down for bed', `Lights out at ${clock(j.settings.usualWake - j.settings.sleepGoal, j.settings.clock)}`, today, at, 'FREQ=DAILY');
+    add('bedtime', L('Wind down for bed', 'الاستعداد للنوم'), L('Lights out at ', 'إطفاء الأنوار ') + clock(j.settings.usualWake - j.settings.sleepGoal, j.settings.clock), today, at, 'FREQ=DAILY');
   }
   lines.push('END:VCALENDAR');
   return { text: `${lines.map(fold).join('\r\n')}\r\n`, events };

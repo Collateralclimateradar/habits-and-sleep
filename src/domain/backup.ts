@@ -1,3 +1,4 @@
+import { L, T } from './lang';
 import { isISODate } from './dates';
 import { COLORS, defaultSettings } from './defaults';
 import { currentPlan, isDone } from './habits';
@@ -22,10 +23,10 @@ type Obj = Record<string, unknown>;
 /** Reads a backup file, checking every field, since the file may be damaged or edited by hand. */
 export function fromBackup(text: string): Journal {
   let raw: unknown;
-  try { raw = JSON.parse(text); } catch { throw new BackupError('This file isn’t a backup from this page.'); }
+  try { raw = JSON.parse(text); } catch { throw new BackupError(T('This file isn’t a backup from this page.')); }
   const root = obj(raw, 'file');
-  if (root.app !== 'habits-and-sleep' && root.app !== 'eider') throw new BackupError('This file isn’t a backup from this page.');
-  if (root.version !== 1) throw new BackupError('This backup was made by a newer version of this page.');
+  if (root.app !== 'habits-and-sleep' && root.app !== 'eider') throw new BackupError(T('This file isn’t a backup from this page.'));
+  if (root.version !== 1) throw new BackupError(T('This backup was made by a newer version of this page.'));
 
   const habits = list(root.habits, 'habits').map(habit);
   const ids = new Set(habits.map((h) => h.id));
@@ -50,7 +51,7 @@ export function fromBackup(text: string): Journal {
   return { habits, entries, sleep, settings: settings(root.settings) };
 }
 
-function bad(at: string): never { throw new BackupError(`This backup is damaged (${at}). Nothing was changed.`); }
+function bad(at: string): never { throw new BackupError(L(`This backup is damaged (${at}). Nothing was changed.`, `هذه النسخة تالفة (\u2068${at}\u2069). لم يتغير شيء.`)); }
 function obj(x: unknown, at: string): Obj { return x && typeof x === 'object' && !Array.isArray(x) ? (x as Obj) : bad(at); }
 function list(x: unknown, at: string): unknown[] { return Array.isArray(x) ? x : bad(at); }
 function str(x: unknown, at: string, len: number): string { return typeof x === 'string' ? x.slice(0, len) : bad(at); }
@@ -104,6 +105,7 @@ function settings(x: unknown): Settings {
   const o = obj(x, 'settings'), d = defaultSettings(), at = 'settings';
   return {
     ...d, onboarded: true,
+    lang: o.lang === 'ar' || o.lang === 'en' ? o.lang : d.lang,
     theme: one(o.theme, ['auto', 'light', 'dark'] as const, at),
     clock: one(o.clock, [12, 24] as const, at),
     weekStart: one(o.weekStart, [0, 1, 6] as const, at),
@@ -124,19 +126,19 @@ const csv = (rows: (string | number)[][]) => `\ufeff${rows.map((r) => r.map(cell
 
 export function sleepCSV(j: Journal): string {
   return csv([
-    ['Woke up on', 'Bedtime', 'Wake-up', 'Hours', 'Quality (1-5)', 'Quality', 'Note'],
+    [L('Woke up on', 'تاريخ الاستيقاظ'), T('Bedtime'), T('Wake-up'), L('Hours', 'الساعات'), L('Quality (1-5)', 'الجودة (1-5)'), T('Quality'), T('Note')],
     ...[...j.sleep.values()].sort((a, b) => (a.date < b.date ? -1 : 1)).map((r) => [
-      r.date, clock(r.bed, 24), clock(r.wake, 24), +(r.minutes / 60).toFixed(2), r.quality ?? '', r.quality ? QUALITY[r.quality - 1]! : '', r.note,
+      r.date, clock(r.bed, 24), clock(r.wake, 24), +(r.minutes / 60).toFixed(2), r.quality ?? '', r.quality ? T(QUALITY[r.quality - 1]!) : '', r.note,
     ]),
   ]);
 }
 export function habitsCSV(j: Journal): string {
   const names = new Map(j.habits.map((h) => [h.id, h]));
   return csv([
-    ['Date', 'Habit', 'Category', 'Amount', 'Unit', 'Goal reached', 'Skipped'],
+    [L('Date', 'التاريخ'), T('Habit'), T('Category'), T('Amount'), T('Of') === T('Of') ? 'Unit' : T('Of'), L('Goal reached', 'تحقق الهدف'), L(T('Skipped'), 'تخطي')],
     ...[...j.entries.values()].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0)).flatMap((e) => {
       const h = names.get(e.habitId);
-      return h ? [[e.date, h.name, h.category, e.value, h.unit || (currentPlan(h).target > 1 ? 'times' : ''), isDone(h, e.date, j.entries) ? 'yes' : 'no', e.skipped ? 'yes' : 'no']] : [];
+      return h ? [[e.date, h.name, T(h.category), e.value, h.unit || (currentPlan(h).target > 1 ? L('times', 'مرات') : ''), isDone(h, e.date, j.entries) ? L('yes', 'نعم') : L('no', 'لا'), e.skipped ? L('yes', 'نعم') : L('no', 'لا')]] : [];
     }),
   ]);
 }

@@ -286,3 +286,88 @@ test('on claude.ai: saves to the account, shows on a second device, falls back t
   await setUp2(c);
   await expect(c.getByRole('alert')).toContainText('can’t reach its storage');
 });
+
+test('switches between Arabic and English, and light and dark, and keeps the choice', async ({ page }) => {
+  await setUp(page);
+  const root = page.locator('html');
+  await expect(root).toHaveAttribute('dir', 'ltr');
+  await page.getByRole('button', { name: 'العربية' }).click();
+  await expect(root).toHaveAttribute('lang', 'ar');
+  await expect(root).toHaveAttribute('dir', 'rtl');
+  await expect(page.getByRole('heading', { name: 'الأربعاء' })).toBeVisible();
+  await expect(page.getByText('30 ديسمبر، المخطط 2')).toBeVisible();
+  // The user's own words are never translated.
+  await expect(page.getByRole('button', { name: /^Read a few pages/ })).toBeVisible();
+  await page.getByRole('button', { name: 'الوضع الداكن' }).click();
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(14, 23, 38)');
+  await saved(page); await page.reload();
+  await expect(root).toHaveAttribute('dir', 'rtl');
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(14, 23, 38)');
+  await page.getByRole('button', { name: 'الوضع الفاتح' }).click();
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(233, 239, 244)');
+  await page.getByRole('button', { name: 'English' }).click();
+  await expect(page.getByRole('heading', { name: 'Wednesday' })).toBeVisible();
+});
+
+test.describe('in Arabic', () => {
+  test.use({ locale: 'ar-EG' });
+
+  test('starts in Arabic, with time running from right to left', async ({ page }) => {
+    await page.getByRole('button', { name: 'البدء خلال دقيقة' }).click();
+    await page.getByRole('button', { name: /^شرب الماء/ }).click();
+    await page.getByRole('button', { name: 'المتابعة (عادة واحدة)' }).click();
+    // Bedtime is the handle on the right, and dragging it left makes it later.
+    const bed = page.getByRole('slider', { name: 'وقت النوم' }), wake = page.getByRole('slider', { name: 'الاستيقاظ' });
+    const b = (await bed.boundingBox())!, w = (await wake.boundingBox())!;
+    expect(b.x).toBeGreaterThan(w.x);
+    const before = Number(await bed.getAttribute('aria-valuenow'));
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.down();
+    await page.mouse.move(b.x + b.width / 2 - 20, b.y + b.height / 2, { steps: 4 }); await page.mouse.up();
+    const after = Number(await bed.getAttribute('aria-valuenow'));
+    expect(after).toBeGreaterThan(before);
+    await bed.press('ArrowLeft');
+    expect(Number(await bed.getAttribute('aria-valuenow'))).toBe(after + 5);
+    await page.getByRole('button', { name: 'فتح السجل' }).click();
+    const water = page.getByRole('button', { name: /^شرب الماء/ });
+    await water.click();
+    await expect(water).toContainText('1 من 6');
+  });
+
+  test('charts read from right to left and give the right night', async ({ page }) => {
+    await page.getByRole('button', { name: 'تصفّح مثال' }).click();
+    await page.evaluate(() => { location.hash = 'sleep'; });
+    const chart = page.getByRole('group', { name: /^النوم والاستيقاظ/ }), box = (await chart.boundingBox())!;
+    await page.mouse.move(box.x + 6, box.y + 100);
+    const tip = page.locator('.nights .tip');
+    await expect(tip).toContainText('28 ديسمبر'); // the newest night is on the left
+    const t = (await tip.boundingBox())!;
+    expect(t.x + t.width / 2).toBeLessThan(box.x + box.width / 2);
+    await page.mouse.move(box.x + box.width - 62, box.y + 100);
+    await expect(tip).toContainText(/[،\s][1-3] ديسمبر/);
+  });
+
+  test('has no English left over, no overflow and no accessibility problems', async ({ page }) => {
+    test.setTimeout(90_000);
+    await page.getByRole('button', { name: 'تصفّح مثال' }).click();
+    for (const scheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
+      for (const s of ['today', 'sleep', 'habits', 'habit-exwalk', 'review', 'review-month', 'review-patterns', 'preferences']) {
+        await page.evaluate((h) => { location.hash = h; }, s);
+        await page.waitForTimeout(150);
+        const found = await page.evaluate(() => {
+          const out: string[] = [], walk = document.createTreeWalker(document.getElementById('app')!, NodeFilter.SHOW_TEXT);
+          while (walk.nextNode()) {
+            const text = walk.currentNode.textContent!;
+            if (!walk.currentNode.parentElement!.closest('[lang=en]') && /[A-Za-z]{2,}/.test(text)) out.push(text);
+          }
+          for (const e of document.querySelectorAll('[aria-label]')) if (/[A-Za-z]{2,}/.test(e.getAttribute('aria-label')!)) out.push(e.getAttribute('aria-label')!);
+          return out;
+        });
+        expect(found.filter((x) => !/^English$|CSV|Lucide/.test(x)), s).toEqual([]);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), s).toBeLessThanOrEqual(0);
+        const r = await new AxeBuilder({ page }).analyze();
+        expect(r.violations.map((v) => `${s} ${scheme} ${v.id}: ${v.nodes[0]?.html}`)).toEqual([]);
+      }
+    }
+  });
+});

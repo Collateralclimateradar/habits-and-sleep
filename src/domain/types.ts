@@ -69,6 +69,7 @@ export interface SleepRecord {
 
 export interface Settings {
   onboarded: boolean;
+  lang: 'en' | 'ar';
   theme: 'auto' | 'light' | 'dark';
   clock: 12 | 24;
   weekStart: 0 | 1 | 6;

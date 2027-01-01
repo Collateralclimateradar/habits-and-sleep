@@ -13,8 +13,7 @@
     "e2e": "playwright test"
   },
   "dependencies": {
-    "@fontsource-variable/wix-madefor-display": "^6.0.2",
-    "@fontsource-variable/wix-madefor-text": "^6.0.3",
+    "@fontsource-variable/readex-pro": "^6.0.2",
     "idb": "^8.0.4",
     "lucide-preact": "^1.98.0",
     "preact": "^11.3.0"

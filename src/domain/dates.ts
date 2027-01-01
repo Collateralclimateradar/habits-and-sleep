@@ -1,3 +1,4 @@
+import { getLang, isRTL, L, T } from './lang';
 import type { ISODate } from './types';
 
 const DAY = 86_400_000;
@@ -43,15 +44,18 @@ export const max = (a: ISODate, b: ISODate) => (a > b ? a : b);
 
 const fmtCache = new Map<string, Intl.DateTimeFormat>();
 export function fmtDate(d: ISODate, opts: Intl.DateTimeFormatOptions): string {
-  const key = JSON.stringify(opts);
+  const key = getLang() + JSON.stringify(opts);
   let f = fmtCache.get(key);
-  if (!f) fmtCache.set(key, (f = new Intl.DateTimeFormat('en-GB', { ...opts, timeZone: 'UTC' })));
+  if (!f) fmtCache.set(key, (f = new Intl.DateTimeFormat(L('en-GB', 'ar-EG-u-ca-gregory-nu-latn'), { ...opts, timeZone: 'UTC' })));
   return f.format(new Date(dayNumber(d) * DAY));
 }
 export const shortDate = (d: ISODate) => fmtDate(d, { day: 'numeric', month: 'short' });
 export const longDate = (d: ISODate) => fmtDate(d, { weekday: 'long', day: 'numeric', month: 'long' });
+// The standard short Arabic names are as long as the full ones.
+const AR_DAYS = ['أحد', 'اثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'], AR_LETTERS = ['ح', 'ن', 'ث', 'ر', 'خ', 'ج', 'س'];
 export const dayName = (wd: number, width: 'long' | 'short' | 'narrow' = 'long') =>
-  fmtDate(fromDayNumber(3 + wd), { weekday: width }); // 1970-01-04 was a Sunday
+  isRTL() && width !== 'long' ? (width === 'short' ? AR_DAYS : AR_LETTERS)[wd]!
+    : fmtDate(fromDayNumber(3 + wd), { weekday: width }); // 1970-01-04 was a Sunday
 
 export function spanLabel(a: ISODate, b: ISODate): string {
   if (a.slice(0, 7) === b.slice(0, 7)) return `${+a.slice(8)}–${shortDate(b)}`;
@@ -59,5 +63,5 @@ export function spanLabel(a: ISODate, b: ISODate): string {
 }
 export function relativeDay(d: ISODate, today: ISODate): string {
   const n = daysBetween(d, today);
-  return n === 0 ? 'Today' : n === 1 ? 'Yesterday' : longDate(d);
+  return n === 0 ? T('Today') : n === 1 ? T('Yesterday') : longDate(d);
 }

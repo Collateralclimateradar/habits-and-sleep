@@ -1,5 +1,7 @@
+import { L, T } from '../domain/lang';
 import { useMemo, useState } from 'preact/hooks';
 import { addDays, dayName, daysBetween, fmtDate, longDate, range, weekStartOf } from '../domain/dates';
+import { plural } from '../domain/time';
 import { dayTally, rateOf, startOf } from '../domain/habits';
 import type { Entry, Habit, ISODate } from '../domain/types';
 import { useWidth } from './Chart';
@@ -18,14 +20,14 @@ export function Quilt({ habits, entries, today, weekStart, maxWeeks = 52 }: {
   const start = addDays(weekStartOf(today, weekStart), -7 * (weeks - 1));
   const days = useMemo(() => range(start, today).map((d) => ({ d, t: dayTally(habits, d, entries) })), [start, today, habits, entries]);
   const picked = days.find((x) => x.d === at);
-  const say = (x: (typeof days)[number]) => `${longDate(x.d)}: ${x.t.expected ? `${x.t.kept} of ${x.t.expected} kept` : 'nothing planned'}`;
+  const say = (x: (typeof days)[number]) => `${longDate(x.d)}: ${x.t.expected ? L(`${x.t.kept} of ${x.t.expected} kept`, `تم ${x.t.kept} من ${x.t.expected}`) : L('nothing planned', 'لا شيء مخطط')}`;
   const months = Array.from({ length: weeks }, (_, i) => addDays(start, i * 7)).map((d, i, all) =>
     (i === 0 ? weeks < 3 || all[Math.min(2, weeks - 1)]!.slice(0, 7) === d.slice(0, 7) : all[i - 1]!.slice(0, 7) !== d.slice(0, 7)) ? fmtDate(d, { month: 'short' }) : '');
   return (
     <div class="quilt-wrap" ref={ref}>
       {w > 0 && (
         <div class="quilt" style={{ '--cell': `${cell}px`, '--weeks': weeks }} onPointerLeave={() => setAt(null)} role="img"
-          aria-label={`The last ${weeks} weeks. ${days.filter((x) => x.t.kept > 0).length} days had at least one habit kept.`}>
+          aria-label={L(`The last ${weeks} weeks. ${days.filter((x) => x.t.kept > 0).length} days had at least one habit kept.`, `آخر ${plural(weeks, 'week')}. عدد الأيام التي تمت فيها عادة واحدة على الأقل: ${days.filter((x) => x.t.kept > 0).length}.`)}>
           <span />{months.map((m, i) => <span key={i} class="quilt-month">{m}</span>)}
           {Array.from({ length: 7 }, (_, row) => (
             <>
@@ -42,7 +44,7 @@ export function Quilt({ habits, entries, today, weekStart, maxWeeks = 52 }: {
         </div>
       )}
       <p class="quilt-note">
-        {picked ? say(picked) : <span class="quilt-key">Less<i class="q q-0" /><i class="q q-1" /><i class="q q-2" /><i class="q q-3" /><i class="q q-4" />All kept<i class="q q-rest" />Nothing planned</span>}
+        {picked ? say(picked) : <span class="quilt-key">{T('Less')}<i class="q q-0" /><i class="q q-1" /><i class="q q-2" /><i class="q q-3" /><i class="q q-4" />{T('All kept')}<i class="q q-rest" />{T('Nothing planned')}</span>}
       </p>
     </div>
   );

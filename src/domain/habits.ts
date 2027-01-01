@@ -1,3 +1,4 @@
+import { isRTL, L, T } from './lang';
 import { addDays, dayNumber, daysBetween, max, min, range, weekday, weekStartOf } from './dates';
 import { plural } from './time';
 import { dayName } from './dates';
@@ -229,16 +230,16 @@ export function resume(h: Habit, today: ISODate): Habit {
 
 export function describeSchedule(s: Schedule, weekStart = 1): string {
   switch (s.kind) {
-    case 'daily': return 'Every day';
-    case 'quota': return s.times === 1 ? 'Once a week' : `${s.times} times a week`;
-    case 'interval': return s.every === 2 ? 'Every other day' : `Every ${plural(s.every, 'day')}`;
+    case 'daily': return T('Every day');
+    case 'quota': return s.times === 1 ? T('Once a week') : L(`${s.times} times a week`, `${plural(s.times, 'time')} في الأسبوع`);
+    case 'interval': return s.every === 2 ? T('Every other day') : L(`Every ${plural(s.every, 'day')}`, `كل ${plural(s.every, 'day')}`);
     case 'days': {
       const d = [...s.days].sort((x, y) => ((x - weekStart + 7) % 7) - ((y - weekStart + 7) % 7));
       const key = [...s.days].sort().join('');
-      if (key === '12345') return 'Weekdays';
-      if (key === '06') return 'Weekends';
-      if (d.length === 1) return `${dayName(d[0]!)}s`;
-      return d.map((x) => dayName(x, 'short')).join(', ');
+      if (key === '12345') return T('Weekdays');
+      if (key === '06') return T('Weekends');
+      if (d.length === 1) return L(`${dayName(d[0]!)}s`, `كل ${dayName(d[0]!)}`);
+      return d.map((x) => dayName(x, isRTL() ? 'long' : 'short')).join(L(', ', '، '));
     }
   }
 }

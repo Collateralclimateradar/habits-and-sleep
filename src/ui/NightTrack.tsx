@@ -1,3 +1,4 @@
+import { isRTL, L, T } from '../domain/lang';
 import { useRef } from 'preact/hooks';
 import { clock, clockShort, duration } from '../domain/time';
 
@@ -33,18 +34,19 @@ export function NightTrack({ bed, wake, usual, style, onChange }: {
   const drag = (e: PointerEvent) => {
     const g = grab.current;
     if (!g) return;
-    const d = ((e.clientX - g.x) / ref.current!.clientWidth) * SPAN;
+    const d = ((e.clientX - g.x) / ref.current!.clientWidth) * SPAN * (isRTL() ? -1 : 1);
     move(g.end, g.end === 'wake' ? g.bed : g.bed + d, g.end === 'bed' ? g.wake : g.wake + d);
   };
   const key = (end: 'bed' | 'wake') => (e: KeyboardEvent) => {
-    const d = ({ ArrowLeft: -5, ArrowDown: -5, ArrowRight: 5, ArrowUp: 5, PageUp: 30, PageDown: -30 } as Record<string, number>)[e.key];
+    const on = isRTL() ? -5 : 5;
+    const d = ({ ArrowLeft: -on, ArrowDown: -5, ArrowRight: on, ArrowUp: 5, PageUp: 30, PageDown: -30 } as Record<string, number>)[e.key];
     if (!d) return;
     e.preventDefault();
     move(end, end === 'bed' ? bed + d : bed, end === 'wake' ? wake + d : wake);
   };
   const handle = (end: 'bed' | 'wake') => (
     <span
-      class="track-handle" role="slider" tabIndex={0} aria-label={end === 'bed' ? 'Bedtime' : 'Wake-up'}
+      class="track-handle" role="slider" tabIndex={0} aria-label={end === 'bed' ? T('Bedtime') : T('Wake-up')}
       aria-valuemin={FROM} aria-valuemax={FROM + SPAN} aria-valuenow={end === 'bed' ? bed : wake} aria-valuetext={clock(end === 'bed' ? bed : wake, style)}
       style={{ insetInlineStart: end === 'bed' ? 0 : '100%' }} onPointerDown={down(end)} onKeyDown={key(end)}
     />
@@ -53,7 +55,7 @@ export function NightTrack({ bed, wake, usual, style, onChange }: {
     <div
       class={`track${onChange ? ' track-live' : ''}`} ref={ref} onPointerMove={onChange && drag}
       onPointerUp={() => { grab.current = null; }} onPointerCancel={() => { grab.current = null; }}
-      {...(onChange ? {} : { role: 'img', 'aria-label': `Asleep from ${clock(bed, style)} to ${clock(wake, style)}, ${duration(wake - bed)}` })}
+      {...(onChange ? {} : { role: 'img', 'aria-label': L(`Asleep from ${clock(bed, style)} to ${clock(wake, style)}, ${duration(wake - bed)}`, `النوم من ${clock(bed, style)} إلى ${clock(wake, style)}، ${duration(wake - bed)}`) })}
     >
       <div class="track-line">
         {usual && fitsTrack(usual.bed, usual.wake) && (

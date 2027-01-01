@@ -1,3 +1,4 @@
+import { L, T } from './lang';
 import { addDays, daysBetween, weekday } from './dates';
 import { duration } from './time';
 import type { ISODate, SleepRecord } from './types';
@@ -24,19 +25,19 @@ export function checkNight(
   sleep: ReadonlyMap<ISODate, SleepRecord>, now: { today: ISODate; minutes: number },
 ): NightCheck {
   if (bedClock === null || wakeClock === null)
-    return { bed: 0, wake: 0, minutes: 0, error: 'Enter both a bedtime and a wake-up time.', warning: null };
+    return { bed: 0, wake: 0, minutes: 0, error: T('Enter both a bedtime and a wake-up time.'), warning: null };
   const wake = wakeClock, bed = placeBed(bedClock, wakeClock);
   const minutes = elapsed(date, bed, wake);
   const out: NightCheck = { bed, wake, minutes, error: null, warning: null };
   const before = sleep.get(addDays(date, -1));
   const after = sleep.get(addDays(date, 1));
-  if (bedClock === wakeClock) out.error = 'Bedtime and wake-up time are the same.';
-  else if (date > now.today) out.error = 'That day hasn’t happened yet.';
-  else if (date === now.today && wake > now.minutes) out.error = 'That wake-up time hasn’t happened yet today.';
-  else if (before && bed + 1440 < before.wake) out.error = 'This overlaps with the night before. Check the bedtime.';
-  else if (after && after.bed + 1440 < wake) out.error = 'This overlaps with the following night. Check the wake-up time.';
-  else if (minutes > 14 * 60) out.warning = `That’s ${duration(minutes)}. Save it if it’s right.`;
-  else if (minutes < 120) out.warning = `That’s only ${duration(minutes)}. Save it if it’s right.`;
+  if (bedClock === wakeClock) out.error = T('Bedtime and wake-up time are the same.');
+  else if (date > now.today) out.error = T('That day hasn’t happened yet.');
+  else if (date === now.today && wake > now.minutes) out.error = T('That wake-up time hasn’t happened yet today.');
+  else if (before && bed + 1440 < before.wake) out.error = T('This overlaps with the night before. Check the bedtime.');
+  else if (after && after.bed + 1440 < wake) out.error = T('This overlaps with the following night. Check the wake-up time.');
+  else if (minutes > 14 * 60) out.warning = L(`That’s ${duration(minutes)}. Save it if it’s right.`, `المدة ${duration(minutes)}. يمكن حفظها إن كانت صحيحة.`);
+  else if (minutes < 120) out.warning = L(`That’s only ${duration(minutes)}. Save it if it’s right.`, `المدة ${duration(minutes)} فقط. يمكن حفظها إن كانت صحيحة.`);
   return out;
 }
 
@@ -113,4 +114,4 @@ export function usualTimes(
 }
 
 export const QUALITY = ['Poor', 'Restless', 'Okay', 'Good', 'Great'] as const;
-export const qualityLabel = (q: number | null) => (q === null ? 'Not rated' : QUALITY[Math.round(q) - 1]!);
+export const qualityLabel = (q: number | null) => (q === null ? T('Not rated') : T(QUALITY[Math.round(q) - 1]!));

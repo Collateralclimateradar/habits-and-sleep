@@ -1,3 +1,4 @@
+import { iso, L, quoted, T } from '../domain/lang';
 import { ChevronLeft, ChevronRight } from 'lucide-preact';
 import { useMemo, useState } from 'preact/hooks';
 import { Columns } from '../charts/Columns';
@@ -21,7 +22,7 @@ export function HabitDetail({ id }: { id: string }) {
   const h = habits.find((x) => x.id === id);
   const [mode, setMode] = useState<'edit' | 'delete' | null>(null);
   const notes = useMemo(() => (h ? buildInsights(j, today).filter((i) => i.habitId === id && i.kind !== 'milestone') : []), [j, id, today]);
-  if (!h) return <div class="page"><div class="empty"><h2>This habit isn’t here</h2><p>It may have been deleted.</p><a class="btn" href="#habits">See all habits</a></div></div>;
+  if (!h) return <div class="page"><div class="empty"><h2>{T('This habit isn’t here')}</h2><p>{T('It may have been deleted.')}</p><a class="btn" href="#habits">{T('See all habits')}</a></div></div>;
 
   const ws = settings.weekStart;
   const run = runs(h, entries, today, ws, settings.forgiving);
@@ -35,62 +36,62 @@ export function HabitDetail({ id }: { id: string }) {
 
   return (
     <div class="page detail">
-      <a class="back" href="#habits"><ChevronLeft size={18} aria-hidden="true" />Habits</a>
+      <a class="back" href="#habits"><ChevronLeft size={18} aria-hidden="true" />{T('Habits')}</a>
       <header class="detail-head">
         <Patch color={h.color} icon={h.icon} status={h.archivedOn || paused ? 'off' : 'done'} size="l" />
         <div>
           <h1>{h.name}</h1>
-          <p>{goalAndSchedule(h, ws)}{h.cue && `, after ${h.cue}`}{h.archivedOn ? '. Archived' : paused ? '. Paused' : ''}</p>
+          <p>{goalAndSchedule(h, ws)}{h.cue && L(`, after ${iso(h.cue)}`, `، بعد ${iso(h.cue)}`)}{h.archivedOn ? L('. Archived', '. مؤرشفة') : paused ? L('. Paused', '. متوقفة مؤقتًا') : ''}</p>
         </div>
       </header>
       <div class="detail-actions">
-        <button type="button" class="btn" onClick={() => setMode('edit')}>Edit</button>
+        <button type="button" class="btn" onClick={() => setMode('edit')}>{T('Edit')}</button>
         {h.archivedOn
-          ? <button type="button" class="btn" onClick={() => toast(`${h.name} is back`, store.putHabits(restore(h, today)))}>Restore</button>
+          ? <button type="button" class="btn" onClick={() => toast(L(`${iso(h.name)} is back`, `عادت ${quoted(h.name)}`), store.putHabits(restore(h, today)))}>{T('Restore')}</button>
           : <>
-            <button type="button" class="btn" onClick={() => (paused ? toast('Resumed', store.putHabits(resume(h, today))) : toast('Paused until you resume it', store.putHabits(pause(h, today))))}>{paused ? 'Resume' : 'Pause'}</button>
-            <button type="button" class="btn" onClick={() => toast('Archived. Its history is kept.', store.putHabits({ ...h, archivedOn: today }))}>Archive</button>
+            <button type="button" class="btn" onClick={() => (paused ? toast(T('Resumed'), store.putHabits(resume(h, today))) : toast(T('Paused until you resume it'), store.putHabits(pause(h, today))))}>{paused ? T('Resume') : T('Pause')}</button>
+            <button type="button" class="btn" onClick={() => toast(T('Archived. Its history is kept.'), store.putHabits({ ...h, archivedOn: today }))}>{T('Archive')}</button>
           </>}
-        <button type="button" class="btn btn-quiet-danger" onClick={() => setMode('delete')}>Delete</button>
+        <button type="button" class="btn btn-quiet-danger" onClick={() => setMode('delete')}>{T('Delete')}</button>
       </div>
 
       <dl class="figures">
-        <div><dt>Current run</dt><dd>{plural(run.current, run.unit)}</dd></div>
-        <div><dt>Longest run</dt><dd>{plural(run.best, run.unit)}</dd></div>
-        <div><dt>Last 30 days</dt><dd>{month.expected ? `${month.kept} of ${month.expected}` : '–'}</dd></div>
-        <div><dt>All time</dt><dd>{plural(total, 'time')}</dd></div>
+        <div><dt>{T('Current run')}</dt><dd>{plural(run.current, run.unit)}</dd></div>
+        <div><dt>{T('Longest run')}</dt><dd>{plural(run.best, run.unit)}</dd></div>
+        <div><dt>{T('Last 30 days')}</dt><dd>{month.expected ? L(`${month.kept} of ${month.expected}`, `${month.kept} من ${month.expected}`) : '–'}</dd></div>
+        <div><dt>{T('All time')}</dt><dd>{plural(total, 'time')}</dd></div>
       </dl>
-      {run.covered && run.current > 0 && <p class="sub">You missed the last one, and that’s fine. One miss in seven days doesn’t end a run.</p>}
+      {run.covered && run.current > 0 && <p class="sub">{T('You missed the last one, and that’s fine. One miss in seven days doesn’t end a run.')}</p>}
 
       <MonthGrid habit={h} />
 
-      {notes.length > 0 && <section class="chart-block"><h2>What the record shows</h2><ul class="insights">{notes.map((n) => (
-        <li key={n.id}><h3>{n.title}</h3><p>{n.detail}</p><small>{n.evidence}{n.kind === 'connection' && '. They happen together; that doesn’t show one causes the other.'}</small></li>))}</ul></section>}
+      {notes.length > 0 && <section class="chart-block"><h2>{T('What the record shows')}</h2><ul class="insights">{notes.map((n) => (
+        <li key={n.id}><h3>{n.title}</h3><p>{n.detail}</p><small>{n.evidence}{n.kind === 'connection' && L('. They happen together; that doesn’t show one causes the other.', '. تحدثان معًا، وهذا لا يعني أن إحداهما سبب الأخرى.')}</small></li>))}</ul></section>}
 
       <div class="pair">
         <section class="chart-block">
-          <h2>Week by week</h2>
-          <p class="sub">Share kept in each of the last 12 weeks.</p>
-          <Columns label="Share kept each week" tone="habit" max={1} ticks={[[0, '0%'], [0.5, '50%'], [1, '100%']]}
+          <h2>{T('Week by week')}</h2>
+          <p class="sub">{T('Share kept in each of the last 12 weeks.')}</p>
+          <Columns label={T('Share kept each week')} tone="habit" max={1} ticks={[[0, '0%'], [0.5, '50%'], [1, '100%']]}
             data={trend.map((w) => ({
               key: w.start, value: rateOf(w.tally), open: w.running, label: shortDate(w.start),
-              tip: <><strong>{w.tally.expected ? `${w.tally.kept} of ${w.tally.expected}` : 'Nothing due'}</strong><span>{spanLabel(w.start, addDays(w.start, 6))}</span></>,
+              tip: <><strong>{w.tally.expected ? L(`${w.tally.kept} of ${w.tally.expected}`, `${w.tally.kept} من ${w.tally.expected}`) : T('Nothing due')}</strong><span>{spanLabel(w.start, addDays(w.start, 6))}</span></>,
             }))} />
         </section>
         {!quota && order.length > 1 && (
           <section class="chart-block">
-            <h2>By day of the week</h2>
-            <p class="sub">Share kept on each day, over 12 weeks.</p>
-            <Columns label="Share kept by weekday" labelGap={34} tone="habit" max={1} ticks={[[0, '0%'], [0.5, '50%'], [1, '100%']]}
-              data={order.map((d) => ({ key: String(d), value: rateOf(wd[d]!), label: dayName(d, 'short'), tip: <><strong>{wd[d]!.kept} of {wd[d]!.expected}</strong><span>{dayName(d)}s</span></> }))} />
+            <h2>{T('By day of the week')}</h2>
+            <p class="sub">{T('Share kept on each day, over 12 weeks.')}</p>
+            <Columns label={T('Share kept by weekday')} labelGap={34} tone="habit" max={1} ticks={[[0, '0%'], [0.5, '50%'], [1, '100%']]}
+              data={order.map((d) => ({ key: String(d), value: rateOf(wd[d]!), label: dayName(d, 'short'), tip: <><strong>{wd[d]!.kept} {L('of', 'من')} {wd[d]!.expected}</strong><span>{L(`${dayName(d)}s`, `أيام ${dayName(d)}`)}</span></> }))} />
           </section>
         )}
       </div>
 
       {mode === 'edit' && <HabitForm habit={h} onClose={() => setMode(null)} />}
       {mode === 'delete' && (
-        <Confirm title={`Delete ${h.name}?`} body={`This removes the habit and all ${plural(total, 'day')} you kept it. It can’t be undone. To stop without losing the record, archive it instead.`}
-          action="Delete habit" onClose={() => setMode(null)} onConfirm={() => { store.deleteHabit(h.id); location.hash = '#habits'; toast(`${h.name} deleted`); }} />
+        <Confirm title={L(`Delete ${iso(h.name)}?`, `حذف ${quoted(h.name)}؟`)} body={L(`This removes the habit and all ${plural(total, 'day')} you kept it. It can’t be undone. To stop without losing the record, archive it instead.`, `سيُحذف كل شيء عن هذه العادة، بما فيه سجل الالتزام (${plural(total, 'day')}). لا يمكن التراجع عن ذلك. الأرشفة توقفها مع الاحتفاظ بالسجل.`)}
+          action={T('Delete habit')} onClose={() => setMode(null)} onConfirm={() => { store.deleteHabit(h.id); location.hash = '#habits'; toast(L(`${iso(h.name)} deleted`, `حُذفت ${quoted(h.name)}`)); }} />
       )}
     </div>
   );
@@ -110,17 +111,17 @@ function MonthGrid({ habit: h }: { habit: Habit }) {
   return (
     <section class="chart-block month">
       <div class="block-head"><h2>{fmtDate(m, { month: 'long', year: 'numeric' })}</h2>
-        <span><button type="button" class="icon-btn" aria-label="Month before" disabled={m <= monthStart(startOf(h))} onClick={() => setM(addMonths(m, -1))}><ChevronLeft size={20} /></button>
-          <button type="button" class="icon-btn" aria-label="Month after" disabled={m >= monthStart(today)} onClick={() => setM(addMonths(m, 1))}><ChevronRight size={20} /></button></span></div>
-      <p class="sub">Tap a day to correct it.</p>
+        <span><button type="button" class="icon-btn" aria-label={T('Month before')} disabled={m <= monthStart(startOf(h))} onClick={() => setM(addMonths(m, -1))}><ChevronLeft size={20} /></button>
+          <button type="button" class="icon-btn" aria-label={T('Month after')} disabled={m >= monthStart(today)} onClick={() => setM(addMonths(m, 1))}><ChevronRight size={20} /></button></span></div>
+      <p class="sub">{T('Tap a day to correct it.')}</p>
       <div class="month-grid">
         {Array.from({ length: 7 }, (_, i) => <span key={i} class="month-head">{dayName((settings.weekStart + i) % 7, 'short')}</span>)}
         {days.map((d) => {
           if (d.slice(0, 7) !== m.slice(0, 7)) return <span key={d} />;
           const s = statusOn(h, d, entries, today), v = valueOn(h, d, entries), t = planOn(h, d)?.target ?? 1;
-          const word = { done: 'kept', skipped: 'skipped', partial: `${v} of ${t}`, open: 'not yet', missed: 'not kept', optional: 'not kept', off: 'not planned' }[s];
+          const word = T({ done: 'kept', skipped: 'skipped', partial: L(`${v} of ${t}`, `${v} من ${t}`), open: 'not yet', missed: 'not kept', optional: 'not kept', off: 'not planned' }[s]);
           return (
-            <button type="button" key={d} disabled={!canEdit(d)} aria-label={`${longDate(d)}, ${word}`} onClick={() => tap(d)}>
+            <button type="button" key={d} disabled={!canEdit(d)} aria-label={`${longDate(d)}${L(', ', '، ')}${word}`} onClick={() => tap(d)}>
               <Patch color={h.color} status={d > today ? 'off' : s} fill={v / t} /><i>{+d.slice(8)}</i>
             </button>
           );
@@ -128,8 +129,8 @@ function MonthGrid({ habit: h }: { habit: Habit }) {
       </div>
       {amount && (
         <Sheet title={longDate(amount)} onClose={() => setAmount(null)}>
-          <Stepper label={h.unit || 'Amount'} value={valueOn(h, amount, entries)} max={1e6} step={h.step} format={(n) => `${n} of ${planOn(h, amount)!.target} ${h.unit}`} onChange={(n) => store.setEntry(h.id, amount, n)} />
-          <div class="actions"><button type="button" class="btn btn-primary" onClick={() => setAmount(null)}>Done</button></div>
+          <Stepper label={h.unit || T('Amount')} value={valueOn(h, amount, entries)} max={1e6} step={h.step} format={(n) => L(`${n} of ${planOn(h, amount)!.target} ${h.unit}`, `${n} من ${planOn(h, amount)!.target} ${h.unit}`)} onChange={(n) => store.setEntry(h.id, amount, n)} />
+          <div class="actions"><button type="button" class="btn btn-primary" onClick={() => setAmount(null)}>{T('Done')}</button></div>
         </Sheet>
       )}
     </section>

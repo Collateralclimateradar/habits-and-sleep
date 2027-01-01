@@ -1,3 +1,4 @@
+import { L, quoted, T } from './lang';
 import { addDays, addMonths, daysBetween, max, min, monthEnd, monthStart, range, weekStartOf } from './dates';
 import {
   addTally, currentPlan, describeSchedule, isActive, rateOf, tally, valueOn, type Tally,
@@ -87,16 +88,17 @@ export function buildReview(j: Journal, kind: 'week' | 'month', date: ISODate, t
 
 function headline(kind: string, running: boolean, now: Tally, was: Tally, sleep: SleepStats | null): string {
   const r = rateOf(now), w = rateOf(was);
-  if (r === null) return sleep ? `${plural(sleep.nights, 'night')} recorded` : `Nothing recorded this ${kind}`;
-  const so = running ? ' so far' : '';
-  if (r >= 0.95) return `Almost everything kept${so}`;
+  const ar = kind === 'week' ? 'أسبوع' : 'شهر';
+  if (r === null) return sleep ? L(`${plural(sleep.nights, 'night')} recorded`, `الليالي المسجّلة: ${sleep.nights}`) : L(`Nothing recorded this ${kind}`, `لا شيء مسجّل في هذا ال${ar}`);
+  const so = running ? L(' so far', ' حتى الآن') : '';
+  if (r >= 0.95) return `${L('Almost everything kept', 'اكتمل كل شيء تقريبًا')}${so}`;
   if (w !== null && was.expected >= 5 && now.expected >= 5) {
-    if (r - w >= 0.1) return `A stronger ${kind} than the last${so}`;
-    if (w - r >= 0.1) return `A quieter ${kind} than the last${so}`;
-    return `Holding steady${so}`;
+    if (r - w >= 0.1) return `${L(`A stronger ${kind} than the last`, `${ar} أقوى من السابق`)}${so}`;
+    if (w - r >= 0.1) return `${L(`A quieter ${kind} than the last`, `${ar} أهدأ من السابق`)}${so}`;
+    return `${L('Holding steady', 'المستوى ثابت')}${so}`;
   }
-  if (r >= 0.7) return `A steady ${kind}${so}`;
-  return running ? `The ${kind} so far` : `A ${kind} with room to breathe`;
+  if (r >= 0.7) return `${L(`A steady ${kind}`, `${ar} منتظم`)}${so}`;
+  return running ? L(`The ${kind} so far`, `ال${ar} حتى الآن`) : L(`A ${kind} with room to breathe`, `${ar} فيه متسع للراحة`);
 }
 
 function changes(kind: 'week' | 'month', lines: HabitLine[], s: SleepStats | null, w: SleepStats | null) {
@@ -106,19 +108,19 @@ function changes(kind: 'week' | 'month', lines: HabitLine[], s: SleepStats | nul
   const pct = (t: Tally) => `${Math.round((100 * t.kept) / t.expected)}%`;
   for (const l of [...lines].sort((a, b) => Math.abs(b.rate - (b.wasRate ?? b.rate)) - Math.abs(a.rate - (a.wasRate ?? a.rate)))) {
     if (l.wasRate === null || l.now.expected < least || l.was.expected < least) continue;
-    const text = `“${l.habit.name}” went from ${pct(l.was)} to ${pct(l.now)}`;
+    const text = L(`${quoted(l.habit.name)} went from ${pct(l.was)} to ${pct(l.now)}`, `${quoted(l.habit.name)} من ${pct(l.was)} إلى ${pct(l.now)}`);
     if (l.rate - l.wasRate >= gap) better.push(text);
     if (l.wasRate - l.rate >= gap) harder.push(text);
   }
   if (s && w && s.nights >= MIN_NIGHTS[kind] && w.nights >= MIN_NIGHTS[kind]) {
     const d = s.avgMinutes - w.avgMinutes;
-    if (Math.abs(d) >= 15) (d > 0 ? better : harder).push(`Sleep averaged ${duration(s.avgMinutes)}, from ${duration(w.avgMinutes)}`);
+    if (Math.abs(d) >= 15) (d > 0 ? better : harder).push(L(`Sleep averaged ${duration(s.avgMinutes)}, from ${duration(w.avgMinutes)}`, `متوسط النوم ${duration(s.avgMinutes)}، وكان ${duration(w.avgMinutes)}`));
     const b = s.bedSpread - w.bedSpread;
     if (Math.abs(b) >= 10)
-      (b < 0 ? better : harder).push(`Bedtimes varied by ${Math.round(s.bedSpread)} minutes, from ${Math.round(w.bedSpread)}`);
+      (b < 0 ? better : harder).push(L(`Bedtimes varied by ${Math.round(s.bedSpread)} minutes, from ${Math.round(w.bedSpread)}`, `تفاوت وقت النوم ${plural(Math.round(s.bedSpread), 'minute')}، وكان ${Math.round(w.bedSpread)}`));
     if (s.quality !== null && w.quality !== null && s.rated >= MIN_NIGHTS[kind] && w.rated >= MIN_NIGHTS[kind]) {
       const q = s.quality - w.quality;
-      if (Math.abs(q) >= 0.4) (q > 0 ? better : harder).push(`Sleep quality averaged ${s.quality.toFixed(1)} out of 5, from ${w.quality.toFixed(1)}`);
+      if (Math.abs(q) >= 0.4) (q > 0 ? better : harder).push(L(`Sleep quality averaged ${s.quality.toFixed(1)} out of 5, from ${w.quality.toFixed(1)}`, `متوسط جودة النوم ${s.quality.toFixed(1)} من 5، وكان ${w.quality.toFixed(1)}`));
     }
   }
   return { better: better.slice(0, 4), harder: harder.slice(0, 4) };
@@ -136,16 +138,16 @@ function suggest(j: Journal, lines: HabitLine[], sleep: SleepStats | null, end: 
     const h = l.habit, p = currentPlan(h);
     // Skip habits whose goal was changed during these two weeks: the change hasn't had time to work.
     if (p.from > days[0]! && h.plans.length > 1) continue;
-    const seen = `Kept ${l.was.kept} of ${l.was.expected}, then ${l.now.kept} of ${l.now.expected}.`;
+    const seen = L(`Kept ${l.was.kept} of ${l.was.expected}, then ${l.now.kept} of ${l.now.expected}.`, `تمت ${l.was.kept} من ${l.was.expected}، ثم ${l.now.kept} من ${l.now.expected}.`);
     const amounts = days.map((d) => valueOn(h, d, j.entries)).filter((v) => v > 0);
     if (h.measure === 'count' && amounts.length >= 5) {
       const target = Math.max(h.step, Math.round(median(amounts) / h.step) * h.step);
       if (target < p.target) {
         const goal = `${target}${h.unit ? ` ${h.unit}` : ''}`;
         out.push({
-          id: `lower-${h.id}`, title: `Bring “${h.name}” down to ${goal}`,
-          detail: `You usually reach about ${target}, against a goal of ${p.target}. A goal you meet is easier to build on.`,
-          action: { type: 'revise', habitId: h.id, schedule: p.schedule, target, label: `Change to ${goal}` },
+          id: `lower-${h.id}`, title: L(`Bring ${quoted(h.name)} down to ${goal}`, `تخفيض ${quoted(h.name)} إلى ${goal}`),
+          detail: L(`You usually reach about ${target}, against a goal of ${p.target}. A goal you meet is easier to build on.`, `المعتاد حوالي ${target}، والهدف ${p.target}. الهدف الذي يتحقق أسهل للبناء عليه.`),
+          action: { type: 'revise', habitId: h.id, schedule: p.schedule, target, label: L(`Change to ${goal}`, `تغيير الهدف إلى ${goal}`) },
         });
         continue;
       }
@@ -157,27 +159,27 @@ function suggest(j: Journal, lines: HabitLine[], sleep: SleepStats | null, end: 
     const schedule: Schedule = { kind: 'quota', times };
     const label = describeSchedule(schedule).toLowerCase();
     out.push({
-      id: `ease-${h.id}`, title: `Ask less of “${h.name}”`,
-      detail: `${seen} Try ${label}, on whichever days suit.`,
-      action: { type: 'revise', habitId: h.id, schedule, target: p.target, label: `Change to ${label}` },
+      id: `ease-${h.id}`, title: L(`Ask less of ${quoted(h.name)}`, `تخفيف ${quoted(h.name)}`),
+      detail: L(`${seen} Try ${label}, on whichever days suit.`, `${seen} يمكن تجربة ${label}، في الأيام المناسبة.`),
+      action: { type: 'revise', habitId: h.id, schedule, target: p.target, label: L(`Change to ${label}`, `تغييرها إلى ${label}`) },
     });
   }
   const s = j.settings;
   if (sleep && sleep.nights >= 4) {
     if (sleep.bedSpread >= 40)
       out.push({
-        id: 'steady-bed', title: `Pick a bedtime near ${clock(Math.round(sleep.bed / 15) * 15, s.clock)}`,
-        detail: `Yours varied by ${Math.round(sleep.bedSpread)} minutes on average. Half an hour either side of one time is a gentle first target.`,
+        id: 'steady-bed', title: L(`Pick a bedtime near ${clock(Math.round(sleep.bed / 15) * 15, s.clock)}`, `وقت نوم ثابت قرابة ${clock(Math.round(sleep.bed / 15) * 15, s.clock)}`),
+        detail: L(`Yours varied by ${Math.round(sleep.bedSpread)} minutes on average. Half an hour either side of one time is a gentle first target.`, `متوسط التفاوت ${plural(Math.round(sleep.bedSpread), 'minute')}. نصف ساعة قبل الوقت أو بعده هدف أول مريح.`),
       });
     if (sleep.avgMinutes <= s.sleepGoal - 30)
       out.push({
-        id: 'earlier', title: `Try lights out by ${clock(Math.round(wrap(sleep.wake - s.sleepGoal) / 5) * 5, s.clock)}`,
-        detail: `You averaged ${duration(sleep.avgMinutes)}. With your usual wake-up around ${clock(sleep.wake, s.clock)}, that would give you ${duration(s.sleepGoal)}.`,
+        id: 'earlier', title: L(`Try lights out by ${clock(Math.round(wrap(sleep.wake - s.sleepGoal) / 5) * 5, s.clock)}`, `تجربة النوم قبل ${clock(Math.round(wrap(sleep.wake - s.sleepGoal) / 5) * 5, s.clock)}`),
+        detail: L(`You averaged ${duration(sleep.avgMinutes)}. With your usual wake-up around ${clock(sleep.wake, s.clock)}, that would give you ${duration(s.sleepGoal)}.`, `متوسطك ${duration(sleep.avgMinutes)}. مع الاستيقاظ المعتاد حوالي ${clock(sleep.wake, s.clock)}، يتيح هذا ${duration(s.sleepGoal)}.`),
       });
   } else if (!sleep || sleep.nights < 3) {
     out.push({
-      id: 'log-sleep', title: 'Record a few more nights',
-      detail: 'Three nights in a week are enough to compare it with the next.',
+      id: 'log-sleep', title: T('Record a few more nights'),
+      detail: T('Three nights in a week are enough to compare it with the next.'),
     });
   }
   const mid = lines
@@ -185,12 +187,12 @@ function suggest(j: Journal, lines: HabitLine[], sleep: SleepStats | null, end: 
     .sort((a, b) => b.rate - a.rate)[0];
   if (mid)
     out.push({
-      id: `focus-${mid.habit.id}`, title: `Focus on “${mid.habit.name}”`,
-      detail: `Kept ${mid.now.kept} of ${mid.now.expected}. It’s close to steady${mid.habit.cue ? '' : ', and tying it to something you already do can help'}.`,
-      action: { type: 'focus', habitId: mid.habit.id, label: 'Make it this week’s focus' },
+      id: `focus-${mid.habit.id}`, title: L(`Focus on ${quoted(mid.habit.name)}`, `التركيز على ${quoted(mid.habit.name)}`),
+      detail: L(`Kept ${mid.now.kept} of ${mid.now.expected}. It’s close to steady${mid.habit.cue ? '' : ', and tying it to something you already do can help'}.`, `تمت ${mid.now.kept} من ${mid.now.expected}. هي قريبة من الانتظام${mid.habit.cue ? '' : '، وربطها بشيء معتاد قد يساعد'}.`),
+      action: { type: 'focus', habitId: mid.habit.id, label: T('Make it this week’s focus') },
     });
   if (!out.length && lines.length)
-    out.push({ id: 'keep', title: 'Leave things as they are', detail: 'What you have is working. Adding more isn’t required.' });
+    out.push({ id: 'keep', title: T('Leave things as they are'), detail: T('What you have is working. Adding more isn’t required.') });
   return out.slice(0, 3);
 }
 

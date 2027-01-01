@@ -1,3 +1,4 @@
+import { T } from './lang';
 import type { DayPart, Habit, ISODate, Schedule, Settings } from './types';
 
 /** Fills that hold a white mark at 3:1 or better in both themes. */
@@ -15,8 +16,9 @@ export const PARTS: { id: DayPart; label: string }[] = [
 ];
 
 export function defaultSettings(): Settings {
-  let clock: 12 | 24 = 24, weekStart: 0 | 1 | 6 = 1;
+  let clock: 12 | 24 = 24, weekStart: 0 | 1 | 6 = 1, lang: 'en' | 'ar' = 'en';
   try {
+    if (navigator.languages.some((l) => l.startsWith('ar'))) lang = 'ar';
     const locale = navigator.language;
     if (new Intl.DateTimeFormat(locale, { hour: 'numeric' }).resolvedOptions().hour12) clock = 12;
     const l = new Intl.Locale(locale) as Intl.Locale & { getWeekInfo?(): { firstDay: number }; weekInfo?: { firstDay: number } };
@@ -25,7 +27,7 @@ export function defaultSettings(): Settings {
     if (first === 6) weekStart = 6;
   } catch { /* keep the defaults */ }
   return {
-    onboarded: false, theme: 'auto', clock, weekStart, sleepGoal: 480, usualBed: 23 * 60, usualWake: 7 * 60,
+    onboarded: false, lang, theme: 'auto', clock, weekStart, sleepGoal: 480, usualBed: 23 * 60, usualWake: 7 * 60,
     forgiving: true, focus: null, reviewSeen: null, lastBackup: null,
   };
 }
@@ -48,8 +50,8 @@ export const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(6)),
 
 export function fromStarter(s: Starter, today: ISODate, order: number): Habit {
   return {
-    id: newId(), name: s.name, category: s.category, part: s.part, color: s.color, icon: s.icon, cue: s.cue,
-    measure: s.measure ?? 'check', unit: s.unit ?? '', step: s.step ?? 1,
+    id: newId(), name: T(s.name), category: s.category, part: s.part, color: s.color, icon: s.icon, cue: T(s.cue),
+    measure: s.measure ?? 'check', unit: T(s.unit ?? ''), step: s.step ?? 1,
     plans: [{ from: today, schedule: s.schedule, target: s.target ?? 1 }],
     pauses: [], archivedOn: null, reminder: null, order,
   };

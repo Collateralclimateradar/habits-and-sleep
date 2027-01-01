@@ -1,3 +1,4 @@
+import { L, T } from '../domain/lang';
 import { X } from 'lucide-preact';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useId, useRef, useState } from 'preact/hooks';
@@ -37,9 +38,9 @@ export function Stepper({ label, value, min = 0, max = 9999, step = 1, format = 
 }) {
   return (
     <div class="stepper" role="group" aria-label={label}>
-      <button type="button" class="btn-round" aria-label={`Less: ${label}`} disabled={value <= min} onClick={() => onChange(Math.max(min, value - step))}>−</button>
+      <button type="button" class="btn-round" aria-label={L(`Less: ${label}`, `أقل: ${label}`)} disabled={value <= min} onClick={() => onChange(Math.max(min, value - step))}>−</button>
       <output aria-live="polite">{format(value)}</output>
-      <button type="button" class="btn-round" aria-label={`More: ${label}`} disabled={value >= max} onClick={() => onChange(Math.min(max, value + step))}>+</button>
+      <button type="button" class="btn-round" aria-label={L(`More: ${label}`, `أكثر: ${label}`)} disabled={value >= max} onClick={() => onChange(Math.min(max, value + step))}>+</button>
     </div>
   );
 }
@@ -73,7 +74,7 @@ export function Sheet({ title, onClose, children, guard = false }: {
       <div class="sheet-body">
         <header class="sheet-head">
           <h2 id={id}>{title}</h2>
-          <button type="button" class="icon-btn" aria-label="Close" onClick={onClose}><X size={20} /></button>
+          <button type="button" class="icon-btn" aria-label={T('Close')} onClick={onClose}><X size={20} /></button>
         </header>
         {children}
       </div>
@@ -88,7 +89,7 @@ export function Confirm({ title, body, action, onConfirm, onClose }: {
     <Sheet title={title} onClose={onClose}>
       <p class="prose">{body}</p>
       <div class="actions">
-        <button type="button" class="btn" onClick={onClose}>Cancel</button>
+        <button type="button" class="btn" onClick={onClose}>{T('Cancel')}</button>
         <button type="button" class="btn btn-danger" onClick={() => { onConfirm(); onClose(); }}>{action}</button>
       </div>
     </Sheet>
@@ -116,7 +117,7 @@ export function Toaster() {
       {t && (
         <div class="toast" key={t.id}>
           <span>{t.text}</span>
-          {t.undo && <button type="button" onClick={() => { t.undo!(); set(null); }}>Undo</button>}
+          {t.undo && <button type="button" onClick={() => { t.undo!(); set(null); }}>{T('Undo')}</button>}
         </div>
       )}
     </div>

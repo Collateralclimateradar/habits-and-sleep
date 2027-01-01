@@ -1,3 +1,4 @@
+import { L, T } from '../domain/lang';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { store, useJournal } from '../data/context';
 import { exampleJournal } from '../data/example';
@@ -10,6 +11,7 @@ import { Field, Stepper } from '../ui/controls';
 import { Mark } from '../ui/Mark';
 import { NightTrack } from '../ui/NightTrack';
 import { Patch } from '../ui/Patch';
+import { Quick } from '../ui/Quick';
 import { pickBackup } from './Preferences';
 
 // Rows of the cover quilt. Letters are colours, capitals are kept, dots are gaps.
@@ -50,54 +52,54 @@ export function Onboarding() {
     <main class="welcome">
       <Cover />
       <div class="welcome-text">
-        <p class="brand"><Mark /></p>
-        <h1>Sleep well. Keep small promises.</h1>
-        <p>A quiet journal for your habits and your nights. Each day you keep something adds a patch. A quilt with gaps in it still keeps you warm.</p>
+        <div class="quick"><Mark /><Quick /></div>
+        <h1>{T('Sleep well. Keep small promises.')}</h1>
+        <p>{T('A quiet journal for your habits and your nights. Each day you keep something adds a patch. A quilt with gaps in it still keeps you warm.')}</p>
         <div class="btn-row">
-          <button type="button" class="btn btn-primary btn-big" onClick={() => setStep(1)}>Set up in a minute</button>
-          <button type="button" class="btn btn-big" onClick={() => store.showExample(exampleJournal(today))}>Look around an example</button>
+          <button type="button" class="btn btn-primary btn-big" onClick={() => setStep(1)}>{T('Set up in a minute')}</button>
+          <button type="button" class="btn btn-big" onClick={() => store.showExample(exampleJournal(today))}>{T('Look around an example')}</button>
         </div>
-        <p class="fine">{where === 'account' ? 'Only you can see your records.' : 'Your records stay on this device.'} <label class="link file">Restore a backup<input type="file" accept=".json,application/json" onChange={async (e) => {
+        <p class="fine">{where === 'account' ? T('Only you can see your records.') : T('Your records stay on this device.')} <label class="link file">{T('Restore a backup')}<input type="file" accept=".json,application/json" onChange={async (e) => {
           const f = e.currentTarget.files?.[0];
           if (!f) return;
           const r = await pickBackup(f);
           if (typeof r === 'string') setError(r);
-          else { setIncoming(r); if (!(await store.replaceAll(r))) setError('The backup couldn’t be fully saved. Try again.'); }
+          else { setIncoming(r); if (!(await store.replaceAll(r))) setError(T('The backup couldn’t be fully saved. Try again.')); }
         }} /></label></p>
         {error && <p class="error" role="alert">{error}</p>}
-        {incoming && !error && <p role="status">Restored.</p>}
+        {incoming && !error && <p role="status">{T('Restored.')}</p>}
       </div>
     </main>
   );
 
   return (
     <main class="setup">
-      <p class="brand"><Mark /></p>
+      <div class="quick"><Mark /><Quick /></div>
       {step === 1 ? <>
-        <h1 tabIndex={-1} ref={head}>What would you like to keep up?</h1>
-        <p class="lede">One or two is plenty. Everything can be changed later.</p>
+        <h1 tabIndex={-1} ref={head}>{T('What would you like to keep up?')}</h1>
+        <p class="lede">{T('One or two is plenty. Everything can be changed later.')}</p>
         <ul class="picks">{STARTERS.map((s) => (
           <li key={s.name}><button type="button" aria-pressed={picked.includes(s.name)} onClick={() => toggle(s.name)}>
             <Patch color={s.color} icon={s.icon} status={picked.includes(s.name) ? 'done' : 'open'} />
-            <span class="row-text"><span class="row-name">{s.name}</span><span class="row-meta">{[s.target && `${s.target} ${s.unit}`, s.target ? describeSchedule(s.schedule).toLowerCase() : describeSchedule(s.schedule), s.cue && `after ${s.cue}`].filter(Boolean).join(', ')}</span></span>
+            <span class="row-text"><span class="row-name">{T(s.name)}</span><span class="row-meta">{[s.target && `${s.target} ${T(s.unit!)}`, s.target ? describeSchedule(s.schedule).toLowerCase() : describeSchedule(s.schedule), s.cue && L(`after ${s.cue}`, `بعد ${T(s.cue)}`)].filter(Boolean).join(L(', ', '، '))}</span></span>
           </button></li>
         ))}</ul>
-        <Field label="Or write your own"><input type="text" maxLength={60} value={own} autocomplete="off" onInput={(e) => setOwn(e.currentTarget.value)} /></Field>
-        {count > 3 && <p class="hint">That’s {count}. Starting with fewer often lasts longer, but it’s up to you.</p>}
-        <div class="actions"><button type="button" class="btn" onClick={() => setStep(0)}>Back</button>
-          <button type="button" class="btn btn-primary" onClick={() => setStep(2)}>{count ? `Continue with ${plural(count, 'habit')}` : 'Skip for now'}</button></div>
+        <Field label={T('Or write your own')}><input type="text" maxLength={60} value={own} autocomplete="off" onInput={(e) => setOwn(e.currentTarget.value)} /></Field>
+        {count > 3 && <p class="hint">{L(`That’s ${count}. Starting with fewer often lasts longer, but it’s up to you.`, `العدد الآن ${count}. البداية بعدد أقل تدوم أكثر غالبًا، والقرار لك.`)}</p>}
+        <div class="actions"><button type="button" class="btn" onClick={() => setStep(0)}>{T('Back')}</button>
+          <button type="button" class="btn btn-primary" onClick={() => setStep(2)}>{count ? L(`Continue with ${plural(count, 'habit')}`, `المتابعة (${plural(count, 'habit')})`) : T('Skip for now')}</button></div>
       </> : <>
-        <h1 tabIndex={-1} ref={head}>What does a usual night look like?</h1>
-        <p class="lede">A rough idea is fine. It saves you typing each morning.</p>
+        <h1 tabIndex={-1} ref={head}>{T('What does a usual night look like?')}</h1>
+        <p class="lede">{T('A rough idea is fine. It saves you typing each morning.')}</p>
         <p class="big-duration">{duration(wrap(wake - bed) || 1440)}</p>
         <NightTrack bed={placeBed(bed, wake)} wake={wake} style={settings.clock} onChange={(b, w) => { setBed(wrap(b)); setWake(w); }} />
         <div class="two">
-          <Field label="Bedtime"><input type="time" value={toHM(bed)} onInput={(e) => { const m = parseHM(e.currentTarget.value); if (m !== null) setBed(m); }} /></Field>
-          <Field label="Wake-up"><input type="time" value={toHM(wake)} onInput={(e) => { const m = parseHM(e.currentTarget.value); if (m !== null) setWake(m); }} /></Field>
+          <Field label={T('Bedtime')}><input type="time" value={toHM(bed)} onInput={(e) => { const m = parseHM(e.currentTarget.value); if (m !== null) setBed(m); }} /></Field>
+          <Field label={T('Wake-up')}><input type="time" value={toHM(wake)} onInput={(e) => { const m = parseHM(e.currentTarget.value); if (m !== null) setWake(m); }} /></Field>
         </div>
-        <div class="pref"><span>How much would you like?</span><Stepper label="Nightly goal" value={goal} min={300} max={660} step={15} format={duration} onChange={setGoal} /></div>
-        <p class="hint">Most adults do well with seven hours or more. With this wake-up, {duration(goal)} means lights out by {clock(wake - goal, settings.clock)}.</p>
-        <div class="actions"><button type="button" class="btn" onClick={() => setStep(1)}>Back</button><button type="button" class="btn btn-primary" onClick={finish}>Open my journal</button></div>
+        <div class="pref"><span>{T('How much would you like?')}</span><Stepper label={T('Nightly goal')} value={goal} min={300} max={660} step={15} format={duration} onChange={setGoal} /></div>
+        <p class="hint">{L(`Most adults do well with seven hours or more. With this wake-up, ${duration(goal)} means lights out by ${clock(wake - goal, settings.clock)}.`, `سبع ساعات أو أكثر تناسب معظم البالغين. مع وقت الاستيقاظ هذا، ${duration(goal)} تعني النوم قبل ${clock(wake - goal, settings.clock)}.`)}</p>
+        <div class="actions"><button type="button" class="btn" onClick={() => setStep(1)}>{T('Back')}</button><button type="button" class="btn btn-primary" onClick={finish}>{T('Open my journal')}</button></div>
       </>}
     </main>
   );

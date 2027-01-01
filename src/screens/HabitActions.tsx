@@ -1,3 +1,4 @@
+import { L, T } from '../domain/lang';
 import { useState } from 'preact/hooks';
 import { store, useJournal } from '../data/context';
 import { relativeDay } from '../domain/dates';
@@ -22,22 +23,22 @@ export function HabitActions({ habit, date, onClose, siblings = [] }: { habit: H
       {plan && habit.measure === 'count' && isActive(habit, date) && (
         <div class="amount">
           <span>{relativeDay(date, today)}</span>
-          <Stepper label={habit.unit || 'Amount'} value={v} max={1e6} step={habit.step} format={(n) => `${n} of ${plan.target}${habit.unit ? ` ${habit.unit}` : ''}`} onChange={(n) => store.setEntry(habit.id, date, n)} />
+          <Stepper label={habit.unit || T('Amount')} value={v} max={1e6} step={habit.step} format={(n) => `${n} ${L('of', 'من')} ${plan.target}${habit.unit ? ` ${habit.unit}` : ''}`} onChange={(n) => store.setEntry(habit.id, date, n)} />
         </div>
       )}
       <ul class="menu">
         {isActive(habit, date) && plan?.schedule.kind !== 'quota' && (
-          <li><button type="button" onClick={go(() => toast(skipped ? 'Back on for the day' : 'Skipped. It won’t count against you.', store.toggleSkip(habit, date)))}>
-            {skipped ? 'Don’t skip this day' : 'Skip this day'}<small>{skipped ? 'Count it as usual' : 'For rest, travel or illness. Your run carries on.'}</small>
+          <li><button type="button" onClick={go(() => toast(skipped ? T('Back on for the day') : T('Skipped. It won’t count against you.'), store.toggleSkip(habit, date)))}>
+            {skipped ? T('Don’t skip this day') : T('Skip this day')}<small>{skipped ? T('Count it as usual') : T('For rest, travel or illness. Your run carries on.')}</small>
           </button></li>
         )}
-        <li><a href={`#habit-${habit.id}`} onClick={onClose}>History and patterns</a></li>
-        <li><button type="button" onClick={() => setEditing(true)}>Edit habit</button></li>
-        <li><button type="button" onClick={go(() => (isPaused(habit, today) ? toast('Resumed', store.putHabits(resume(habit, today))) : toast('Paused until you resume it', store.putHabits(pause(habit, today)))))}>
-          {isPaused(habit, today) ? 'Resume' : 'Pause'}{!isPaused(habit, today) && <small>Leaves Today until you bring it back</small>}
+        <li><a href={`#habit-${habit.id}`} onClick={onClose}>{T('History and patterns')}</a></li>
+        <li><button type="button" onClick={() => setEditing(true)}>{T('Edit habit')}</button></li>
+        <li><button type="button" onClick={go(() => (isPaused(habit, today) ? toast(T('Resumed'), store.putHabits(resume(habit, today))) : toast(T('Paused until you resume it'), store.putHabits(pause(habit, today)))))}>
+          {isPaused(habit, today) ? T('Resume') : T('Pause')}{!isPaused(habit, today) && <small>{T('Leaves Today until you bring it back')}</small>}
         </button></li>
-        {i > 0 && <li><button type="button" onClick={go(() => swap(siblings[i - 1]!))}>Move up</button></li>}
-        {i >= 0 && i < siblings.length - 1 && <li><button type="button" onClick={go(() => swap(siblings[i + 1]!))}>Move down</button></li>}
+        {i > 0 && <li><button type="button" onClick={go(() => swap(siblings[i - 1]!))}>{T('Move up')}</button></li>}
+        {i >= 0 && i < siblings.length - 1 && <li><button type="button" onClick={go(() => swap(siblings[i + 1]!))}>{T('Move down')}</button></li>}
       </ul>
     </Sheet>
   );

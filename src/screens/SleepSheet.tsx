@@ -1,3 +1,4 @@
+import { L, T } from '../domain/lang';
 import { useId, useState } from 'preact/hooks';
 import { nowMinutes, store, useJournal } from '../data/context';
 import { addDays, relativeDay } from '../domain/dates';
@@ -8,7 +9,7 @@ import type { ISODate } from '../domain/types';
 import { Field, Sheet, toast } from '../ui/controls';
 import { NightTrack } from '../ui/NightTrack';
 
-export function QualityPicker({ value, onChange, label = 'How was it?' }: { value: number | null; onChange: (q: number | null) => void; label?: string }) {
+export function QualityPicker({ value, onChange, label = T('How was it?') }: { value: number | null; onChange: (q: number | null) => void; label?: string }) {
   const name = useId();
   return (
     <fieldset class="quality">
@@ -17,7 +18,7 @@ export function QualityPicker({ value, onChange, label = 'How was it?' }: { valu
         {QUALITY.map((q, i) => (
           <label key={q}>
             <input type="radio" name={name} checked={value === i + 1} onChange={() => onChange(i + 1)} />
-            <span>{q}</span>
+            <span>{T(q)}</span>
           </label>
         ))}
       </div>
@@ -46,14 +47,14 @@ export function SleepSheet({ date: initial, onClose }: { date: ISODate; onClose:
     setTried(true);
     if (night.error) return;
     const undo = store.putSleep({ date, bed: night.bed, wake: night.wake, minutes: night.minutes, quality: f.quality, note: f.note.trim() });
-    toast(existing ? 'Night updated' : `${duration(night.minutes)} recorded`, undo);
+    toast(existing ? T('Night updated') : L(`${duration(night.minutes)} recorded`, `تم تسجيل ${duration(night.minutes)}`), undo);
     onClose();
   };
   const both = parseHM(f.bed) !== null && parseHM(f.wake) !== null && f.bed !== f.wake;
   return (
-    <Sheet title={existing ? 'Edit night' : 'Record a night'} onClose={onClose} guard>
+    <Sheet title={existing ? T('Edit night') : T('Record a night')} onClose={onClose} guard>
       <form onSubmit={save} noValidate>
-        <Field label="Morning you woke up" hint={relativeDay(date, today)}>
+        <Field label={T('Morning you woke up')} hint={relativeDay(date, today)}>
           <input type="date" value={date} max={today} min={addDays(today, -3650)} onChange={(e) => change(e.currentTarget.value)} />
         </Field>
         <p class="big-duration">{both ? duration(night.minutes) : '–'}</p>
@@ -62,24 +63,24 @@ export function SleepSheet({ date: initial, onClose }: { date: ISODate; onClose:
             onChange={(b, w) => set({ ...f, bed: toHM(b), wake: toHM(w) })} />
         )}
         <div class="two">
-          <Field label="Bedtime"><input type="time" value={f.bed} onInput={(e) => set({ ...f, bed: e.currentTarget.value })} /></Field>
-          <Field label="Woke up"><input type="time" value={f.wake} onInput={(e) => set({ ...f, wake: e.currentTarget.value })} /></Field>
+          <Field label={T('Bedtime')}><input type="time" value={f.bed} onInput={(e) => set({ ...f, bed: e.currentTarget.value })} /></Field>
+          <Field label={T('Woke up')}><input type="time" value={f.wake} onInput={(e) => set({ ...f, wake: e.currentTarget.value })} /></Field>
         </div>
-        {!existing && <p class="hint">Filled in with {usual.recent ? 'your recent usual times' : 'the times you gave at setup'}. Change them to match the night.</p>}
+        {!existing && <p class="hint">{usual.recent ? L('Filled in with your recent usual times. Change them to match the night.', 'هذه أوقاتك المعتادة مؤخرًا، ويمكن تغييرها لتطابق الليلة.') : L('Filled in with the times you gave at setup. Change them to match the night.', 'هذه الأوقات المحددة عند البداية، ويمكن تغييرها لتطابق الليلة.')}</p>}
         <QualityPicker value={f.quality} onChange={(quality) => set({ ...f, quality })} />
-        <Field label="Note">
-          <textarea rows={2} maxLength={LIMITS.note} value={f.note} placeholder="Anything worth remembering" onInput={(e) => set({ ...f, note: e.currentTarget.value })} />
+        <Field label={T('Note')}>
+          <textarea rows={2} maxLength={LIMITS.note} value={f.note} placeholder={T('Anything worth remembering')} onInput={(e) => set({ ...f, note: e.currentTarget.value })} />
         </Field>
         {night.error && (tried || both) && <p class="error" role="alert">{night.error}</p>}
         {night.warning && <p class="warning" role="status">{night.warning}</p>}
         <div class="actions">
           {existing && (
-            <button type="button" class="btn btn-quiet-danger" onClick={() => { toast('Night deleted', store.deleteSleep(date)); onClose(); }}>Delete night</button>
+            <button type="button" class="btn btn-quiet-danger" onClick={() => { toast(T('Night deleted'), store.deleteSleep(date)); onClose(); }}>{T('Delete night')}</button>
           )}
-          <button type="submit" class="btn btn-primary">{existing ? 'Save changes' : 'Save night'}</button>
+          <button type="submit" class="btn btn-primary">{existing ? T('Save changes') : T('Save night')}</button>
         </div>
       </form>
     </Sheet>
   );
 }
-export const timesLabel = (bed: number, wake: number, style: 12 | 24) => `${clock(bed, style)} to ${clock(wake, style)}`;
+export const timesLabel = (bed: number, wake: number, style: 12 | 24) => L(`${clock(bed, style)} to ${clock(wake, style)}`, `${clock(bed, style)} إلى ${clock(wake, style)}`);

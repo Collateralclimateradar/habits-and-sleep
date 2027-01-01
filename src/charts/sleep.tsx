@@ -1,8 +1,9 @@
+import { afterPrep, L, T } from '../domain/lang';
 import { addDays, dayName, daysBetween, fmtDate, shortDate, weekday } from '../domain/dates';
 import { median, QUALITY, qualityLabel, rolling, spread } from '../domain/sleep';
-import { clock, clockShort, duration } from '../domain/time';
+import { clock, clockShort, duration, plural } from '../domain/time';
 import type { ISODate, SleepRecord } from '../domain/types';
-import { Chart, M } from './Chart';
+import { Chart, label as say, M } from './Chart';
 
 interface Props { nights: SleepRecord[]; from: ISODate; to: ISODate; style: 12 | 24; onPick?: (d: ISODate) => void }
 
@@ -17,16 +18,16 @@ function DateAxis({ p, w, h }: { p: Props; w: number; h: number }) {
   const ticks: ISODate[] = [];
   for (let i = n <= 8 ? 0 : Math.floor(every / 2); i < n; i += every) ticks.push(addDays(p.from, i));
   return <g class="axis">{ticks.map((d) => (
-    <text key={d} x={xOf(p, d, w)} y={h - 6} text-anchor="middle">{n <= 8 ? dayName(weekday(d), w < 420 ? 'narrow' : 'short') : shortDate(d)}</text>
+    <text key={d} x={xOf(p, d, w)} y={h - 6} text-anchor="middle">{n <= 8 ? dayName(weekday(d), w < 420 ? 'narrow' : 'short') : say(shortDate(d))}</text>
   ))}</g>;
 }
 function Grid({ ys, w, label }: { ys: [number, string][]; w: number; label?: boolean }) {
   return <g class="axis">{ys.map(([y, t]) => (
-    <g key={t}><line x1={M.left} x2={w - M.right} y1={y} y2={y} />{label !== false && <text x={M.left - 8} y={y + 4} text-anchor="end">{t}</text>}</g>
+    <g key={t}><line x1={M.left} x2={w - M.right} y1={y} y2={y} />{label !== false && <text x={M.left - 8} y={y + 4} text-anchor="end">{say(t)}</text>}</g>
   ))}</g>;
 }
 const nightTip = (r: SleepRecord, style: 12 | 24, lead: string) => (
-  <><strong>{lead}</strong><span>{clock(r.bed, style)} to {clock(r.wake, style)}</span><span>{wide(r.date)}{r.quality ? `, ${qualityLabel(r.quality).toLowerCase()}` : ''}</span></>
+  <><strong>{lead}</strong><span>{clock(r.bed, style)} {L('to', 'إلى')} {clock(r.wake, style)}</span><span>{wide(r.date)}{r.quality ? `${L(', ', '، ')}${qualityLabel(r.quality).toLowerCase()}` : ''}</span></>
 );
 const chart = (p: Props) => ({
   count: p.nights.length,
@@ -45,7 +46,7 @@ export function NightsChart(p: Props & { height?: number }) {
   for (let m = Math.ceil(lo / gap) * gap; m <= hi; m += gap) hours.push([y(m), clockShort(m, p.style)]);
   const bed = median(p.nights.map((r) => r.bed)), wake = median(p.nights.map((r) => r.wake));
   return (
-    <Chart label={`Bedtime and wake-up for ${p.nights.length} nights. Usually ${clock(bed, p.style)} to ${clock(wake, p.style)}`} height={h} {...chart(p)} tip={(i) => nightTip(p.nights[i]!, p.style, duration(p.nights[i]!.minutes))}>
+    <Chart label={L(`Bedtime and wake-up for ${p.nights.length} nights. Usually ${clock(bed, p.style)} to ${clock(wake, p.style)}`, `النوم والاستيقاظ، ${plural(p.nights.length, 'night')}. المعتاد من ${clock(bed, p.style)} إلى ${clock(wake, p.style)}`)} height={h} {...chart(p)} tip={(i) => nightTip(p.nights[i]!, p.style, duration(p.nights[i]!.minutes))}>
       {(w, active) => {
         const bw = Math.max(1.5, Math.min(18, step(p, w) - 2));
         return <>
@@ -66,10 +67,10 @@ export function DurationChart(p: Props & { goal: number }) {
   const top = Math.ceil(Math.max(p.goal + 60, ...p.nights.map((r) => r.minutes)) / 120) * 120;
   const y = (m: number) => h - M.bottom - (m / top) * (h - M.top - M.bottom);
   const ys: [number, string][] = [];
-  for (let m = 0; m <= top; m += 120) ys.push([y(m), `${m / 60}h`]);
+  for (let m = 0; m <= top; m += 120) ys.push([y(m), duration(m)]);
   const avg = rolling(p.nights, (r) => r.minutes);
   return (
-    <Chart label={`Sleep duration for ${p.nights.length} nights`} height={h} {...chart(p)} tip={(i) => nightTip(p.nights[i]!, p.style, duration(p.nights[i]!.minutes))}>
+    <Chart label={L(`Sleep duration for ${p.nights.length} nights`, `مدة النوم، ${plural(p.nights.length, 'night')}`)} height={h} {...chart(p)} tip={(i) => nightTip(p.nights[i]!, p.style, duration(p.nights[i]!.minutes))}>
       {(w, active) => {
         const bw = Math.max(1.5, Math.min(24, step(p, w) - 2)), r = Math.min(4, bw / 2);
         return <>
@@ -104,12 +105,12 @@ export function TimingChart(p: Props & { which: 'bed' | 'wake'; domain: number }
   const gap = span > 240 ? 120 : span > 100 ? 60 : 30;
   const ys: [number, string][] = [];
   for (let m = Math.ceil((mid - span) / gap) * gap; m <= mid + span; m += gap) ys.push([y(m), clockShort(m, p.style)]);
-  const name = p.which === 'bed' ? 'Bedtime' : 'Wake-up time';
+  const name = p.which === 'bed' ? T('Bedtime') : T('Wake-up time');
   return (
-    <Chart label={`${name} for ${v.length} nights, usually ${clock(mid, p.style)}, ${Math.round(s)} minutes away on average`} height={h} {...chart(p)}
+    <Chart label={L(`${name} for ${v.length} nights, usually ${clock(mid, p.style)}, ${Math.round(s)} minutes away on average`, `${name}، ${plural(v.length, 'night')}، المعتاد ${clock(mid, p.style)}، بفارق ${afterPrep(plural(Math.round(s), 'minute'))} في المتوسط`)} height={h} {...chart(p)}
       tip={(i) => {
         const d = Math.round(v[i]! - mid);
-        return <><strong>{clock(v[i]!, p.style)}</strong><span>{d === 0 ? 'your usual' : `${duration(d)} ${d < 0 ? 'earlier' : 'later'} than usual`}</span><span>{wide(p.nights[i]!.date)}</span></>;
+        return <><strong>{clock(v[i]!, p.style)}</strong><span>{d === 0 ? T('your usual') : L(`${duration(d)} ${d < 0 ? 'earlier' : 'later'} than usual`, `${d < 0 ? 'أبكر' : 'أكثر تأخرًا'} من المعتاد بـ ${duration(d)}`)}</span><span>{wide(p.nights[i]!.date)}</span></>;
       }}>
       {(w, active) => {
         const r = Math.max(2, Math.min(4.5, step(p, w) * 0.45));
@@ -133,16 +134,16 @@ export function QualityChart(p: Props) {
   const avg = rolling(q.nights, (r) => r.quality);
   const x = (d: ISODate, w: number) => left + ((w - left - M.right) / slots(p)) * (daysBetween(p.from, d) + 0.5);
   return (
-    <Chart label={`Sleep quality ratings for ${q.nights.length} nights`} height={h} {...chart(q)} x={(i, w) => x(q.nights[i]!.date, w)}
+    <Chart label={L(`Sleep quality ratings for ${q.nights.length} nights`, `تقييمات جودة النوم، ${plural(q.nights.length, 'night')}`)} height={h} {...chart(q)} x={(i, w) => x(q.nights[i]!.date, w)}
       tip={(i) => nightTip({ ...q.nights[i]!, quality: null }, p.style, qualityLabel(q.nights[i]!.quality))}>
       {(w, active) => {
         const r = Math.max(2, Math.min(4.5, step(p, w) * 0.45));
         return <>
-          <g class="axis">{QUALITY.map((t, i) => <g key={t}><line x1={left} x2={w - M.right} y1={y(i + 1)} y2={y(i + 1)} /><text x={left - 8} y={y(i + 1) + 4} text-anchor="end">{t}</text></g>)}</g>
+          <g class="axis">{QUALITY.map((t, i) => <g key={t}><line x1={left} x2={w - M.right} y1={y(i + 1)} y2={y(i + 1)} /><text x={left - 8} y={y(i + 1) + 4} text-anchor="end">{T(t)}</text></g>)}</g>
           <Line pts={q.nights.map((n, i) => (avg[i] === null ? null : [x(n.date, w), y(avg[i]!)]))} />
           {q.nights.map((n, i) => <circle key={n.date} class={`mark-dot${active === i ? ' on' : ''}`} cx={x(n.date, w)} cy={y(n.quality!)} r={active === i ? r + 1.5 : r} />)}
           <g class="axis">{[0, Math.floor((slots(p) - 1) / 2), slots(p) - 1].map((n, i) => (
-            <text key={i} x={x(addDays(p.from, n), w)} y={h - 6} text-anchor={i === 0 ? 'start' : i === 2 ? 'end' : 'middle'}>{shortDate(addDays(p.from, n))}</text>
+            <text key={i} x={x(addDays(p.from, n), w)} y={h - 6} text-anchor={i === 0 ? 'start' : i === 2 ? 'end' : 'middle'}>{say(shortDate(addDays(p.from, n)))}</text>
           ))}</g>
         </>;
       }}

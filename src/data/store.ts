@@ -194,8 +194,14 @@ export class Store {
   /** The example is never written anywhere, so it can't mix with real records. */
   showExample(j: Journal) {
     const { habits, entries, sleep, settings } = this.state;
-    this.own = { habits, entries, sleep, settings };
-    this.set({ ...j, mode: 'example' });
+    if (this.state.mode !== 'example') this.own = { habits, entries, sleep, settings };
+    this.set({ ...j, settings: { ...j.settings, lang: settings.lang, theme: settings.theme }, mode: 'example' });
   }
-  leaveExample() { this.set({ ...(this.own ?? emptyJournal()), mode: this.repo ? 'saved' : 'memory' }); }
+  leaveExample() {
+    const { lang, theme } = this.state.settings;
+    const own = this.own ?? emptyJournal();
+    this.set({ ...own, mode: this.repo ? 'saved' : 'memory' });
+    // Language and appearance are about the reader, so they stay as chosen.
+    if (own.settings.lang !== lang || own.settings.theme !== theme) this.setSettings({ lang, theme });
+  }
 }
